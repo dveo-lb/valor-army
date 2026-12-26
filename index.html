@@ -180,7 +180,7 @@
                 <th class="p-4">العضو</th>
                 <th class="p-4">الرتبة</th>
                 <th class="p-4">النقاط</th>
-                <th class="p-4">التحكم (ترقية / طرد)</th>
+                <th class="p-4">التحكم (ترقية / نقاط / طرد)</th>
               </tr>
             </thead>
             <tbody id="command-table-body" class="divide-y divide-gray-800"></tbody>
@@ -196,27 +196,10 @@
     </main>
   </div>
 
-  <!-- إعدادات مشروعك الحقيقية لجيش Valor -->
   <script>
-    var __firebase_config = JSON.stringify({
-      apiKey: "AIzaSyAVq4cMwbybAE8zLnSRbHBpWDpZNM09ZKc",
-      authDomain: "valor-corrupt-state.firebaseapp.com",
-      databaseURL: "https://valor-corrupt-state-default-rtdb.firebaseio.com",
-      projectId: "valor-corrupt-state",
-      storageBucket: "valor-corrupt-state.firebasestorage.app",
-      messagingSenderId: "677943716232",
-      appId: "1:677943716232:web:5928dbb108a5a68a27723d",
-      measurementId: "G-WFKWL2WWLB"
-    });
-  </script>
-
-  <!-- Firebase v11 Modular Script -->
-  <script type="module">
-    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
-    import { getAuth, signInWithEmailAndPassword, createUserWithEmailAndPassword, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
-    import { getFirestore, collection, doc, setDoc, updateDoc, deleteDoc, addDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
-
-    const firebaseConfig = JSON.parse(__firebase_config);
+    // رابط الـ API على خادمك (استبدله بـ HTTPS بعد تفعيل شهادة SSL)
+    const API_URL = 'http://185.104.253.34/valor-api/api.php';
+    const TOKEN_KEY = 'valor_auth_token';
 
     const RANKS = [
       { id: 0, title: "مستجد", group: "الأفراد والمجندون", reqPoints: 0 },
@@ -249,7 +232,6 @@
       { id: "m4", title: "المشاركة في عملية قتالية", desc: "تنفيذ مهمة رسمية مع الفريق الميداني", points: 80 }
     ];
 
-    // رموز الشخصيات والشارات العسكرية SVG حسب الرتبة
     function getMilitaryBadgeSVG(rankId) {
       if (rankId >= 15) {
         return `<svg viewBox="0 0 64 64" class="w-full h-full drop-shadow">
@@ -275,6 +257,12 @@
       </svg>`;
     }
 
+    function escapeHtml(str) {
+      return String(str ?? '').replace(/[&<>"']/g, s => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+      }[s]));
+    }
+
     function showToast(msg, type = 'info') {
       const el = document.createElement('div');
       const color = type === 'success' ? 'bg-emerald-600' : type === 'error' ? 'bg-red-600' : 'bg-blue-600';
@@ -284,67 +272,61 @@
       setTimeout(() => el.remove(), 3500);
     }
 
-    let db, auth;
-    const appId = 'valor-army-rp';
+    function getToken() {
+      return localStorage.getItem(TOKEN_KEY) || '';
+    }
+
+    function setToken(t) {
+      if (t) localStorage.setItem(TOKEN_KEY, t);
+      else localStorage.removeItem(TOKEN_KEY);
+    }
+
+    async function apiRequest(action, method = 'GET', body = null) {
+      const headers = { 'Content-Type': 'application/json' };
+      const token = getToken();
+      if (token) headers['Authorization'] = `Bearer ${token}`;
+
+      const res = await fetch(`${API_URL}?action=${encodeURIComponent(action)}`, {
+        method,
+        headers,
+        body: body ? JSON.stringify(body) : undefined
+      });
+
+      const data = await res.json().catch(() => ({ ok: false, error: 'استجابة غير صالحة من الخادم' }));
+      if (!res.ok || !data.ok) {
+        if (res.status === 401) {
+          setToken('');
+        }
+        throw new Error(data.error || `خطأ HTTP ${res.status}`);
+      }
+      return data;
+    }
+
     let members = [], logs = [], currentUser = null;
-    let unsubUser = null;
     let isFirstLoginView = true;
 
-    async function initApp() {
+    async function loadState(silent = false) {
       try {
-        const app = initializeApp(firebaseConfig);
-        db = getFirestore(app);
-        auth = getAuth(app);
+        const data = await apiRequest('state', 'GET');
+        currentUser = data.user;
+        members = Array.isArray(data.members) ? data.members : [];
+        logs = Array.isArray(data.logs) ? data.logs : [];
 
-        onAuthStateChanged(auth, (user) => {
-          if (unsubUser) {
-            unsubUser();
-            unsubUser = null;
-          }
-
-          if (user) {
-            isFirstLoginView = true;
-            unsubUser = onSnapshot(
-              doc(db, 'artifacts', appId, 'public', 'data', 'valor_members', user.uid),
-              (docSnap) => {
-                if (docSnap.exists()) {
-                  currentUser = docSnap.data();
-                  document.getElementById('auth-view').classList.add('hidden');
-                  document.getElementById('app-view').classList.remove('hidden');
-                  if (isFirstLoginView) {
-                    navigate('dashboard');
-                    isFirstLoginView = false;
-                  }
-                  refreshUI();
-                }
-              }
-            );
-          } else {
-            currentUser = null;
-            document.getElementById('app-view').classList.add('hidden');
-            document.getElementById('auth-view').classList.remove('hidden');
-          }
-          document.getElementById('loading-screen').classList.add('hidden');
-        });
-
-        onSnapshot(collection(db, 'artifacts', appId, 'public', 'data', 'valor_members'), (snap) => {
-          members = snap.docs.map(d => d.data()).sort((a, b) => b.rank - a.rank);
-          renderCommandPanel();
-          renderDashboard();
-        });
-
-        onSnapshot(collection(db, 'artifacts', appId, 'public', 'data', 'valor_logs'), (snap) => {
-          logs = snap.docs.map(d => d.data()).sort((a, b) => b.createdAt - a.createdAt);
-          renderLogs();
-          renderDashboard();
-        });
-
-        renderRanks();
-        renderMissions();
+        document.getElementById('auth-view').classList.add('hidden');
+        document.getElementById('app-view').classList.remove('hidden');
+        if (isFirstLoginView) {
+          navigate('dashboard');
+          isFirstLoginView = false;
+        }
+        refreshUI();
+        renderLogs();
       } catch (err) {
-        console.error(err);
+        currentUser = null;
+        document.getElementById('app-view').classList.add('hidden');
+        document.getElementById('auth-view').classList.remove('hidden');
+        if (!silent) showToast(err.message, 'error');
+      } finally {
         document.getElementById('loading-screen').classList.add('hidden');
-        showToast('حدث خطأ في الاتصال بـ Firebase: ' + err.message, 'error');
       }
     }
 
@@ -368,13 +350,10 @@
       const password = document.getElementById('reg-password').value;
 
       try {
-        const cred = await createUserWithEmailAndPassword(auth, `${username}@valor.com`, password);
-        const newUser = { id: cred.user.uid, name, username, gameId, rank: 0, points: 0 };
-        await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'valor_members', cred.user.uid), newUser);
-        await addDoc(collection(db, 'artifacts', appId, 'public', 'data', 'valor_logs'), {
-          memberName: name, action: 'تجنيد جديد برتبة مستجد (0)', by: 'نظام التجنيد', createdAt: Date.now(), timestamp: new Date().toLocaleString('ar-EG')
-        });
-        showToast(`أهلاً بك يا ${name}! تم تجنيدك بنجاح.`, 'success');
+        await apiRequest('register', 'POST', { name, username, gameId, password });
+        showToast(`أهلاً بك يا ${name}! تم تجنيدك بنجاح، سجل دخولك الآن.`, 'success');
+        switchAuthTab('login');
+        document.getElementById('login-identifier').value = username;
       } catch (err) {
         showToast('خطأ بالتسجيل: ' + err.message, 'error');
       }
@@ -382,16 +361,25 @@
 
     window.handleLogin = async (e) => {
       e.preventDefault();
-      const ident = document.getElementById('login-identifier').value.trim().toLowerCase();
-      const pass = document.getElementById('login-password').value;
+      const username = document.getElementById('login-identifier').value.trim().toLowerCase();
+      const password = document.getElementById('login-password').value;
       try {
-        await signInWithEmailAndPassword(auth, `${ident}@valor.com`, pass);
-      } catch {
-        showToast('بيانات الدخول غير صحيحة!', 'error');
+        const data = await apiRequest('login', 'POST', { username, password });
+        setToken(data.token);
+        isFirstLoginView = true;
+        await loadState();
+        showToast(`مرحباً بعودتك يا ${data.user.name}!`, 'success');
+      } catch (err) {
+        showToast(err.message || 'بيانات الدخول غير صحيحة!', 'error');
       }
     };
 
-    window.handleLogout = () => signOut(auth);
+    window.handleLogout = () => {
+      setToken('');
+      currentUser = null;
+      document.getElementById('app-view').classList.add('hidden');
+      document.getElementById('auth-view').classList.remove('hidden');
+    };
 
     window.navigate = (section) => {
       document.querySelectorAll('.view-section').forEach(s => s.classList.add('hidden'));
@@ -403,15 +391,16 @@
 
     function refreshUI() {
       if (!currentUser) return;
-      const rankObj = RANKS.find(r => r.id === Number(currentUser.rank)) || RANKS[0];
+      const rankId = Number(currentUser.rank_id ?? currentUser.rank ?? 0);
+      const rankObj = RANKS.find(r => r.id === rankId) || RANKS[0];
       document.getElementById('sidebar-name').textContent = currentUser.name;
       document.getElementById('sidebar-rank').textContent = `رتبة (${rankObj.id}) — ${rankObj.title}`;
-      document.getElementById('sidebar-id').textContent = `ID: ${currentUser.gameId}`;
+      document.getElementById('sidebar-id').textContent = `ID: ${currentUser.game_id ?? currentUser.gameId ?? '---'}`;
       document.getElementById('sidebar-avatar').innerHTML = getMilitaryBadgeSVG(rankObj.id);
       document.getElementById('dash-avatar').innerHTML = getMilitaryBadgeSVG(rankObj.id);
       document.getElementById('dash-rank').textContent = `(${rankObj.id}) ${rankObj.title}`;
       document.getElementById('dash-points').textContent = currentUser.points || 0;
-      document.getElementById('nav-command-btn').classList.toggle('hidden', Number(currentUser.rank) < 19);
+      document.getElementById('nav-command-btn').classList.toggle('hidden', rankId < 19);
       renderDashboard();
       renderCommandPanel();
     }
@@ -420,7 +409,7 @@
       document.getElementById('dash-total-members').textContent = members.length;
       if (currentUser) {
         const pts = Number(currentUser.points || 0);
-        const r = Number(currentUser.rank || 0);
+        const r = Number(currentUser.rank_id ?? currentUser.rank ?? 0);
         const nextRank = RANKS.find(x => x.id === r + 1 && x.reqPoints);
         if (r < 3 && nextRank) {
           const pct = Math.min(100, Math.round((pts / nextRank.reqPoints) * 100));
@@ -433,8 +422,8 @@
       }
       document.getElementById('dash-recent-logs').innerHTML = logs.slice(0, 5).map(l => `
         <div class="flex justify-between items-center bg-[#0b0f14] p-3 rounded-xl border border-gray-800">
-          <span><strong class="text-yellow-400">${l.memberName}</strong> — ${l.action}</span>
-          <span class="text-xs text-gray-500">${l.timestamp}</span>
+          <span><strong class="text-yellow-400">${escapeHtml(l.member_name)}</strong> — ${escapeHtml(l.action)}</span>
+          <span class="text-xs text-gray-500">${escapeHtml(l.created_at || '')}</span>
         </div>
       `).join('') || '<p class="text-gray-500">لا توجد سجلات بعد.</p>';
     }
@@ -479,59 +468,50 @@
 
     window.completeMission = async (missionId) => {
       if (!currentUser) return;
-      const m = MISSIONS.find(x => x.id === missionId);
-      const newPoints = Number(currentUser.points || 0) + m.points;
-      let newRank = Number(currentUser.rank || 0);
-
-      // ترقية تلقائية فقط للرتب 0-3
-      if (newRank < 3) {
-        if (newPoints >= 500) newRank = 3;
-        else if (newPoints >= 250) newRank = 2;
-        else if (newPoints >= 100) newRank = 1;
-      }
-
-      const promoted = newRank > Number(currentUser.rank);
-      await updateDoc(doc(db, 'artifacts', appId, 'public', 'data', 'valor_members', currentUser.id), {
-        points: newPoints,
-        rank: newRank
-      });
-
-      if (promoted) {
-        const rObj = RANKS.find(r => r.id === newRank);
-        await addDoc(collection(db, 'artifacts', appId, 'public', 'data', 'valor_logs'), {
-          memberName: currentUser.name, action: `ترقية تلقائية إلى ${rObj.title} (${newRank})`, by: 'نظام النقاط التلقائي', createdAt: Date.now(), timestamp: new Date().toLocaleString('ar-EG')
-        });
-        showToast(`مبروك! تمت ترقيتك تلقائياً إلى رتبة (${newRank}) ${rObj.title}`, 'success');
-      } else {
-        showToast(`تمت إضافة ${m.points} نقطة بنجاح`, 'success');
+      const oldRank = Number(currentUser.rank_id ?? currentUser.rank ?? 0);
+      try {
+        const res = await apiRequest('mission', 'POST', { missionId });
+        await loadState(true);
+        if (Number(res.rank_id) > oldRank) {
+          const rObj = RANKS.find(r => r.id === Number(res.rank_id));
+          showToast(`مبروك! تمت ترقيتك تلقائياً إلى رتبة (${res.rank_id}) ${rObj?.title || ''}`, 'success');
+        } else {
+          showToast(`تمت إضافة النقاط بنجاح (المجموع: ${res.points})`, 'success');
+        }
+      } catch (err) {
+        showToast(err.message, 'error');
       }
     };
 
     function renderCommandPanel() {
       const tbody = document.getElementById('command-table-body');
       if (!tbody) return;
-      const canManage = currentUser && Number(currentUser.rank) >= 19;
+      const callerRank = Number(currentUser?.rank_id ?? currentUser?.rank ?? 0);
+      const canManage = currentUser && callerRank >= 19;
       tbody.innerHTML = members.map(m => {
-        const rObj = RANKS.find(r => r.id === Number(m.rank)) || RANKS[0];
+        const mRank = Number(m.rank_id ?? m.rank ?? 0);
+        const rObj = RANKS.find(r => r.id === mRank) || RANKS[0];
         return `
           <tr>
             <td class="p-4 flex items-center gap-2">
-              <div class="w-8 h-8">${getMilitaryBadgeSVG(m.rank)}</div>
+              <div class="w-8 h-8">${getMilitaryBadgeSVG(mRank)}</div>
               <div>
-                <p class="font-bold text-white">${m.name}</p>
-                <p class="text-xs text-gray-500">ID: ${m.gameId}</p>
+                <p class="font-bold text-white">${escapeHtml(m.name)}</p>
+                <p class="text-xs text-gray-500">ID: ${escapeHtml(m.game_id ?? m.gameId ?? '')}</p>
               </div>
             </td>
             <td class="p-4 text-yellow-400 font-bold">(${rObj.id}) ${rObj.title}</td>
-            <td class="p-4 font-bold text-emerald-400">${m.points || 0}</td>
+            <td class="p-4 font-bold text-emerald-400">${Number(m.points || 0)}</td>
             <td class="p-4">
               ${canManage ? `
                 <div class="flex flex-wrap items-center gap-2">
-                  <select id="sel-${m.id}" class="bg-[#0b0f14] border border-gray-700 rounded-lg px-2 py-1 text-xs">
-                    ${RANKS.map(r => `<option value="${r.id}" ${r.id === Number(m.rank) ? 'selected' : ''}>(${r.id}) ${r.title}</option>`).join('')}
+                  <select id="sel-${escapeHtml(m.id)}" class="bg-[#0b0f14] border border-gray-700 rounded-lg px-2 py-1 text-xs">
+                    ${RANKS.map(r => `<option value="${r.id}" ${r.id === mRank ? 'selected' : ''}>(${r.id}) ${r.title}</option>`).join('')}
                   </select>
-                  <button onclick="updateMemberRank('${m.id}', '${m.name}')" class="px-2.5 py-1 bg-yellow-500 text-black rounded-lg text-xs font-bold">حفظ</button>
-                  <button onclick="removeMember('${m.id}', '${m.name}')" class="px-2.5 py-1 bg-red-600/20 text-red-400 hover:bg-red-600 hover:text-white rounded-lg text-xs font-bold">طرد</button>
+                  <button onclick="updateMemberRank('${escapeHtml(m.id)}', '${escapeHtml(m.name)}')" class="px-2.5 py-1 bg-yellow-500 text-black rounded-lg text-xs font-bold">حفظ</button>
+                  <input id="pts-${escapeHtml(m.id)}" type="number" min="0" value="${Number(m.points || 0)}" class="w-20 bg-[#0b0f14] border border-gray-700 rounded-lg px-2 py-1 text-xs text-emerald-400" />
+                  <button onclick="updateMemberPoints('${escapeHtml(m.id)}', '${escapeHtml(m.name)}')" class="px-2.5 py-1 bg-emerald-600 text-white rounded-lg text-xs font-bold">نقاط</button>
+                  <button onclick="removeMember('${escapeHtml(m.id)}', '${escapeHtml(m.name)}')" class="px-2.5 py-1 bg-red-600/20 text-red-400 hover:bg-red-600 hover:text-white rounded-lg text-xs font-bold">طرد</button>
                 </div>
               ` : '<span class="text-xs text-gray-500">صلاحية مقيدة</span>'}
             </td>
@@ -541,40 +521,66 @@
     }
 
     window.updateMemberRank = async (id, name) => {
-      if (!currentUser || Number(currentUser.rank) < 19) return;
-      const newRank = Number(document.getElementById(`sel-${id}`).value);
-      const rObj = RANKS.find(r => r.id === newRank);
-      await updateDoc(doc(db, 'artifacts', appId, 'public', 'data', 'valor_members', id), { rank: newRank });
-      await addDoc(collection(db, 'artifacts', appId, 'public', 'data', 'valor_logs'), {
-        memberName: name, action: `تعديل الرتبة إلى ${rObj.title} (${newRank})`, by: currentUser.name, createdAt: Date.now(), timestamp: new Date().toLocaleString('ar-EG')
-      });
-      showToast(`تم تحديث رتبة ${name} بنجاح`, 'success');
+      const callerRank = Number(currentUser?.rank_id ?? currentUser?.rank ?? 0);
+      if (!currentUser || callerRank < 19) return;
+      const rankId = Number(document.getElementById(`sel-${id}`).value);
+      try {
+        await apiRequest('set_rank', 'POST', { memberId: id, rankId });
+        await loadState(true);
+        showToast(`تم تحديث رتبة ${name} بنجاح`, 'success');
+      } catch (err) {
+        showToast(err.message, 'error');
+      }
+    };
+
+    window.updateMemberPoints = async (id, name) => {
+      const callerRank = Number(currentUser?.rank_id ?? currentUser?.rank ?? 0);
+      if (!currentUser || callerRank < 19) return;
+      const points = Number(document.getElementById(`pts-${id}`).value);
+      if (Number.isNaN(points) || points < 0) return showToast('أدخل رقماً صحيحاً للنقاط', 'error');
+      try {
+        await apiRequest('set_points', 'POST', { memberId: id, points });
+        await loadState(true);
+        showToast(`تم تحديث نقاط ${name} إلى ${points}`, 'success');
+      } catch (err) {
+        showToast(err.message, 'error');
+      }
     };
 
     window.removeMember = async (id, name) => {
-      if (!currentUser || Number(currentUser.rank) < 19) return;
+      const callerRank = Number(currentUser?.rank_id ?? currentUser?.rank ?? 0);
+      if (!currentUser || callerRank < 19) return;
       if (!confirm(`هل أنت متأكد من طرد ${name}؟`)) return;
-      await deleteDoc(doc(db, 'artifacts', appId, 'public', 'data', 'valor_members', id));
-      await addDoc(collection(db, 'artifacts', appId, 'public', 'data', 'valor_logs'), {
-        memberName: name, action: 'طرد من الفصيل', by: currentUser.name, createdAt: Date.now(), timestamp: new Date().toLocaleString('ar-EG')
-      });
-      showToast(`تم طرد ${name}`, 'info');
+      try {
+        await apiRequest('kick', 'POST', { memberId: id });
+        await loadState(true);
+        showToast(`تم طرد ${name}`, 'info');
+      } catch (err) {
+        showToast(err.message, 'error');
+      }
     };
 
     function renderLogs() {
       document.getElementById('logs-list').innerHTML = logs.map(l => `
         <div class="flex flex-wrap justify-between items-center gap-2 bg-[#0b0f14] p-3 rounded-xl border border-gray-800 text-sm">
           <div>
-            <span class="font-bold text-yellow-400">${l.memberName}</span>
-            <span class="text-gray-300"> — ${l.action}</span>
-            <span class="text-xs text-gray-500"> (بواسطة: ${l.by})</span>
+            <span class="font-bold text-yellow-400">${escapeHtml(l.member_name)}</span>
+            <span class="text-gray-300"> — ${escapeHtml(l.action)}</span>
+            <span class="text-xs text-gray-500"> (بواسطة: ${escapeHtml(l.actor_name)})</span>
           </div>
-          <span class="text-xs text-gray-500">${l.timestamp}</span>
+          <span class="text-xs text-gray-500">${escapeHtml(l.created_at || '')}</span>
         </div>
       `).join('') || '<p class="text-gray-500 text-sm">لا توجد سجلات حتى الآن.</p>';
     }
 
-    initApp();
+    renderRanks();
+    renderMissions();
+    if (getToken()) {
+      loadState(true);
+    } else {
+      document.getElementById('auth-view').classList.remove('hidden');
+      document.getElementById('loading-screen').classList.add('hidden');
+    }
   </script>
 </body>
 </html>
