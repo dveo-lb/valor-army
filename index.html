@@ -180,7 +180,7 @@
                 <th class="p-4">العضو</th>
                 <th class="p-4">الرتبة</th>
                 <th class="p-4">النقاط</th>
-                <th class="p-4">التحكم (ترقية / نقاط / طرد)</th>
+                <th class="p-4">التحكم (ترقية / طرد)</th>
               </tr>
             </thead>
             <tbody id="command-table-body" class="divide-y divide-gray-800"></tbody>
@@ -196,21 +196,27 @@
     </main>
   </div>
 
+  <!-- إعدادات مشروعك الحقيقية لجيش Valor -->
+  <script>
+    var __firebase_config = JSON.stringify({
+      apiKey: "AIzaSyAVq4cMwbybAE8zLnSRbHBpWDpZNM09ZKc",
+      authDomain: "valor-corrupt-state.firebaseapp.com",
+      databaseURL: "https://valor-corrupt-state-default-rtdb.firebaseio.com",
+      projectId: "valor-corrupt-state",
+      storageBucket: "valor-corrupt-state.firebasestorage.app",
+      messagingSenderId: "677943716232",
+      appId: "1:677943716232:web:5928dbb108a5a68a27723d",
+      measurementId: "G-WFKWL2WWLB"
+    });
+  </script>
+
   <!-- Firebase v11 Modular Script -->
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
     import { getAuth, signInWithEmailAndPassword, createUserWithEmailAndPassword, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
     import { getFirestore, collection, doc, setDoc, updateDoc, deleteDoc, addDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
 
-    // ضع هنا إعدادات مشروع Firebase الخاص بك
-    const firebaseConfig = {
-      apiKey: "YOUR_API_KEY",
-      authDomain: "YOUR_PROJECT.firebaseapp.com",
-      projectId: "YOUR_PROJECT_ID",
-      storageBucket: "YOUR_PROJECT.appspot.com",
-      messagingSenderId: "YOUR_SENDER_ID",
-      appId: "YOUR_APP_ID"
-    };
+    const firebaseConfig = JSON.parse(__firebase_config);
 
     const RANKS = [
       { id: 0, title: "مستجد", group: "الأفراد والمجندون", reqPoints: 0 },
@@ -338,7 +344,7 @@
       } catch (err) {
         console.error(err);
         document.getElementById('loading-screen').classList.add('hidden');
-        showToast('تأكد من إضافة firebaseConfig الصحيح في الكود.', 'error');
+        showToast('حدث خطأ في الاتصال بـ Firebase: ' + err.message, 'error');
       }
     }
 
