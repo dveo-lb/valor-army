@@ -1,1289 +1,574 @@
 <!DOCTYPE html>
-<html lang="ar" dir="rtl" class="dark">
+<html lang="ar" dir="rtl">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>المؤسسة العسكرية لـ Valor | Corrupt State RP</title>
-    <!-- خط Cairo العربي الأنيق -->
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&display=swap" rel="stylesheet">
-    <!-- Tailwind CSS -->
-    <script src="https://cdn.tailwindcss.com"></script>
-    <!-- Lucide Icons -->
-    <script src="https://unpkg.com/lucide@latest"></script>
-    <script>
-        tailwind.config = {
-            darkMode: 'class',
-            theme: {
-                extend: {
-                    fontFamily: {
-                        cairo: ['Cairo', 'sans-serif'],
-                    },
-                    colors: {
-                        tactical: {
-                            bg: '#0a0e17',
-                            card: '#111827',
-                            border: '#1f2937',
-                            gold: '#d4af37',
-                            goldHover: '#eab308',
-                            olive: '#4d7c0f',
-                            oliveLight: '#65a30d',
-                            danger: '#dc2626',
-                        }
-                    }
-                }
-            }
-        }
-    </script>
-    <style>
-        body {
-            font-family: 'Cairo', sans-serif;
-            background-color: #0a0e17;
-            color: #f3f4f6;
-            background-image: 
-                radial-gradient(circle at 15% 50%, rgba(77, 124, 15, 0.06), transparent 25%),
-                radial-gradient(circle at 85% 30%, rgba(212, 175, 55, 0.05), transparent 25%),
-                linear-gradient(to bottom, rgba(10, 14, 23, 0.95), rgba(10, 14, 23, 0.98));
-            min-height: 100vh;
-            overflow-x: hidden;
-        }
-        /* تأثيرات تكتيكية */
-        .tactical-card {
-            background: rgba(17, 24, 39, 0.85);
-            backdrop-filter: blur(10px);
-            border: 1px solid rgba(212, 175, 55, 0.15);
-            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.4);
-        }
-        .tactical-card-gold {
-            background: linear-gradient(145deg, rgba(26, 32, 44, 0.9), rgba(17, 24, 39, 0.95));
-            border: 1px solid rgba(212, 175, 55, 0.45);
-            box-shadow: 0 0 20px rgba(212, 175, 55, 0.1);
-        }
-        .tactical-grid-bg {
-            background-size: 32px 32px;
-            background-image: linear-gradient(to right, rgba(255, 255, 255, 0.03) 1px, transparent 1px),
-                              linear-gradient(to bottom, rgba(255, 255, 255, 0.03) 1px, transparent 1px);
-        }
-        .gold-text-gradient {
-            background: linear-gradient(to left, #fef08a, #d4af37, #ca8a04);
-            -webkit-background-clip: text;
-            -webkit-text-fill-color: transparent;
-        }
-        /* شريط التمرير */
-        ::-webkit-scrollbar {
-            width: 8px;
-            height: 8px;
-        }
-        ::-webkit-scrollbar-track {
-            background: #0a0e17;
-        }
-        ::-webkit-scrollbar-thumb {
-            background: #374151;
-            border-radius: 4px;
-        }
-        ::-webkit-scrollbar-thumb:hover {
-            background: #d4af37;
-        }
-    </style>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>المؤسسة العسكرية | Corrupt State - Valor</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;900&display=swap" rel="stylesheet">
+  <style>
+    body { font-family: 'Cairo', sans-serif; background-color: #0b0f14; color: #e5e7eb; }
+    .gold-glow { box-shadow: 0 0 18px rgba(234, 179, 8, 0.25); }
+    .military-card { background: linear-gradient(145deg, #131b24, #0f161e); border: 1px solid #263241; }
+  </style>
 </head>
-<body class="tactical-grid-bg selection:bg-tactical-gold selection:text-black">
+<body class="min-h-screen flex flex-col">
 
-    <!-- حاوية الرسائل المنبثقة (Toast / Modal Notifications) -->
-    <div id="toast-container" class="fixed top-4 left-4 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none px-4 sm:px-0"></div>
+  <!-- شاشة التحميل -->
+  <div id="loading-screen" class="fixed inset-0 z-50 flex flex-col items-center justify-center bg-[#0b0f14]">
+    <div class="w-12 h-12 border-4 border-yellow-500 border-t-transparent rounded-full animate-spin mb-4"></div>
+    <p class="text-yellow-400 font-bold">جاري الاتصال بالقيادة العليا...</p>
+  </div>
 
-    <!-- شاشة التحميل المبدئية -->
-    <div id="loading-screen" class="fixed inset-0 z-50 flex flex-col items-center justify-center bg-[#0a0e17]">
-        <div class="relative w-20 h-20 flex items-center justify-center mb-4">
-            <div class="absolute inset-0 border-4 border-tactical-gold/20 rounded-full"></div>
-            <div class="absolute inset-0 border-4 border-tactical-gold border-t-transparent rounded-full animate-spin"></div>
-            <i data-lucide="shield" class="w-8 h-8 text-tactical-gold"></i>
+  <!-- إشعارات Toast -->
+  <div id="toast-container" class="fixed top-4 left-4 z-50 flex flex-col gap-2"></div>
+
+  <!-- صفحة تسجيل الدخول والتجنيد -->
+  <div id="auth-view" class="hidden min-h-screen flex items-center justify-center p-4">
+    <div class="w-full max-w-md military-card rounded-2xl p-8 gold-glow">
+      <div class="text-center mb-6">
+        <div class="w-16 h-16 mx-auto mb-3 rounded-full bg-yellow-500/10 border-2 border-yellow-500 flex items-center justify-center text-3xl">🎖️</div>
+        <h1 class="text-2xl font-black text-yellow-400">المؤسسة العسكرية — Valor</h1>
+        <p class="text-sm text-gray-400 mt-1">Corrupt State RP | بوابة التجنيد والدخول الرسمي</p>
+      </div>
+
+      <!-- تبويبات الدخول / التجنيد -->
+      <div class="grid grid-cols-2 gap-2 bg-[#0b0f14] p-1 rounded-xl mb-6">
+        <button id="tab-login" onclick="switchAuthTab('login')" class="py-2 rounded-lg font-bold text-sm bg-yellow-500 text-black transition">تسجيل الدخول</button>
+        <button id="tab-register" onclick="switchAuthTab('register')" class="py-2 rounded-lg font-bold text-sm text-gray-400 hover:text-white transition">تجنيد جديد</button>
+      </div>
+
+      <!-- نموذج الدخول -->
+      <form id="login-form" onsubmit="handleLogin(event)" class="space-y-4">
+        <div>
+          <label class="block text-xs text-gray-400 mb-1">اسم المستخدم (بدون مسافات)</label>
+          <input id="login-identifier" type="text" required placeholder="مثال: profhossam" class="w-full px-4 py-2.5 rounded-xl bg-[#0b0f14] border border-gray-700 focus:border-yellow-500 outline-none" />
         </div>
-        <h2 class="text-xl font-bold text-tactical-gold tracking-wider">المؤسسة العسكرية لـ VALOR</h2>
-        <p class="text-sm text-gray-400 mt-1">جاري تهيئة النظام والاتصال بقاعدة البيانات...</p>
-    </div>
-
-    <!-- ========================================== -->
-    <!-- 1. صفحة تسجيل الدخول والتسجيل (AUTH VIEW)  -->
-    <!-- ========================================== -->
-    <div id="auth-view" class="hidden min-h-screen flex items-center justify-center p-4">
-        <div class="tactical-card-gold rounded-2xl w-full max-w-md p-6 sm:p-8 relative overflow-hidden">
-            <!-- شريط علوي زخرفي -->
-            <div class="absolute top-0 inset-x-0 h-1.5 bg-gradient-to-r from-tactical-olive via-tactical-gold to-tactical-olive"></div>
-
-            <!-- الشعار والعنوان -->
-            <div class="text-center mb-6">
-                <div class="inline-flex items-center justify-center w-20 h-20 rounded-2xl bg-gradient-to-br from-tactical-gold/20 to-tactical-olive/20 border border-tactical-gold/40 mb-4 shadow-lg shadow-tactical-gold/10">
-                    <i data-lucide="shield-check" class="w-11 h-11 text-tactical-gold"></i>
-                </div>
-                <h1 class="text-2xl sm:text-3xl font-black gold-text-gradient">جيش سيرفر VALOR</h1>
-                <p class="text-xs sm:text-sm text-gray-400 mt-1 font-semibold tracking-wide">CORRUPT STATE RP • القيادة العليا</p>
-            </div>
-
-            <!-- التبديل بين الدخول والتسجيل -->
-            <div class="flex rounded-xl bg-gray-900/90 p-1 mb-6 border border-gray-800">
-                <button id="tab-login" onclick="switchAuthTab('login')" class="flex-1 py-2.5 text-sm font-bold rounded-lg transition-all bg-tactical-gold text-black shadow">تسجيل الدخول</button>
-                <button id="tab-register" onclick="switchAuthTab('register')" class="flex-1 py-2.5 text-sm font-bold rounded-lg transition-all text-gray-400 hover:text-white">تجند جديد (رتبة 0)</button>
-            </div>
-
-            <!-- نموذج تسجيل الدخول -->
-            <form id="login-form" onsubmit="handleLogin(event)" class="space-y-4">
-                <div>
-                    <label class="block text-xs font-bold text-gray-300 mb-1.5">اسم المستخدم / الكود العسكري أو الإيميل</label>
-                    <div class="relative">
-                        <i data-lucide="user" class="w-4 h-4 text-gray-500 absolute right-3.5 top-3.5"></i>
-                        <input id="login-identifier" type="text" required placeholder="مثال: commander أو ID" class="w-full bg-gray-900/90 border border-gray-700 focus:border-tactical-gold rounded-xl py-3 pr-10 pl-4 text-sm text-white outline-none transition">
-                    </div>
-                </div>
-                <div>
-                    <label class="block text-xs font-bold text-gray-300 mb-1.5">كلمة المرور</label>
-                    <div class="relative">
-                        <i data-lucide="lock" class="w-4 h-4 text-gray-500 absolute right-3.5 top-3.5"></i>
-                        <input id="login-password" type="password" required placeholder="••••••••" class="w-full bg-gray-900/90 border border-gray-700 focus:border-tactical-gold rounded-xl py-3 pr-10 pl-4 text-sm text-white outline-none transition">
-                    </div>
-                </div>
-                <button type="submit" class="w-full py-3 rounded-xl bg-gradient-to-r from-tactical-gold to-yellow-600 hover:from-yellow-400 hover:to-tactical-gold text-black font-extrabold text-sm shadow-lg shadow-tactical-gold/20 transition transform active:scale-[0.98] flex items-center justify-center gap-2">
-                    <i data-lucide="log-in" class="w-4 h-4"></i>
-                    <span>دخول إلى المنظومة</span>
-                </button>
-            </form>
-
-            <!-- نموذج تسجيل مجند جديد -->
-            <form id="register-form" onsubmit="handleRegister(event)" class="space-y-4 hidden">
-                <div>
-                    <label class="block text-xs font-bold text-gray-300 mb-1.5">الاسم داخل اللعبة (Character Name)</label>
-                    <input id="reg-name" type="text" required placeholder="مثال: فهد العتيبي" class="w-full bg-gray-900/90 border border-gray-700 focus:border-tactical-oliveLight rounded-xl py-2.5 px-4 text-sm text-white outline-none transition">
-                </div>
-                <div class="grid grid-cols-2 gap-3">
-                    <div>
-                        <label class="block text-xs font-bold text-gray-300 mb-1.5">اسم المستخدم</label>
-                        <input id="reg-username" type="text" required placeholder="fahad_99" class="w-full bg-gray-900/90 border border-gray-700 focus:border-tactical-oliveLight rounded-xl py-2.5 px-3 text-sm text-white outline-none transition">
-                    </div>
-                    <div>
-                        <label class="block text-xs font-bold text-gray-300 mb-1.5">كود اللعبة (ID)</label>
-                        <input id="reg-id" type="text" required placeholder="#4021" class="w-full bg-gray-900/90 border border-gray-700 focus:border-tactical-oliveLight rounded-xl py-2.5 px-3 text-sm text-white outline-none transition">
-                    </div>
-                </div>
-                <div>
-                    <label class="block text-xs font-bold text-gray-300 mb-1.5">كلمة المرور</label>
-                    <input id="reg-password" type="password" required minlength="4" placeholder="••••••••" class="w-full bg-gray-900/90 border border-gray-700 focus:border-tactical-oliveLight rounded-xl py-2.5 px-4 text-sm text-white outline-none transition">
-                </div>
-                <div class="p-2.5 rounded-lg bg-tactical-olive/15 border border-tactical-olive/40 text-xs text-lime-300 flex items-start gap-2">
-                    <i data-lucide="info" class="w-4 h-4 shrink-0 mt-0.5"></i>
-                    <span>سيتم تسجيلك تلقائياً برتبة <strong>(0) مستجد</strong>. يمكنك الترقية تلقائياً حتى رتبة (3) عبر إكمال المهام والنقاط.</span>
-                </div>
-                <button type="submit" class="w-full py-3 rounded-xl bg-gradient-to-r from-tactical-olive to-lime-600 hover:from-lime-600 hover:to-tactical-olive text-white font-extrabold text-sm shadow-lg transition transform active:scale-[0.98] flex items-center justify-center gap-2">
-                    <i data-lucide="user-plus" class="w-4 h-4"></i>
-                    <span>تأكيد التجنيد</span>
-                </button>
-            </form>
-
-            <!-- تنبيه الدخول الرسمي بالحساب المسجل فقط -->
-            <div class="mt-6 pt-5 border-t border-gray-800 text-center">
-                <div class="inline-flex items-center gap-2 px-3 py-2 rounded-xl bg-gray-900/90 border border-gray-700/80 text-xs text-gray-300 font-semibold">
-                    <i data-lucide="shield-alert" class="w-4 h-4 text-tactical-gold shrink-0"></i>
-                    <span>الدخول متاح بالحساب العسكري المسجل فقط • سيرفر Valor</span>
-                </div>
-            </div>
+        <div>
+          <label class="block text-xs text-gray-400 mb-1">كلمة المرور</label>
+          <input id="login-password" type="password" required placeholder="••••••••" class="w-full px-4 py-2.5 rounded-xl bg-[#0b0f14] border border-gray-700 focus:border-yellow-500 outline-none" />
         </div>
-    </div>
+        <button type="submit" class="w-full py-3 rounded-xl bg-yellow-500 hover:bg-yellow-400 text-black font-black transition">دخول إلى المنصة</button>
+      </form>
 
-    <!-- ========================================== -->
-    <!-- 2. التطبيق الرئيسي (MAIN APP SHELL)         -->
-    <!-- ========================================== -->
-    <div id="app-view" class="hidden min-h-screen flex flex-col lg:flex-row">
-        
-        <!-- الشريط الجانبي (Sidebar) -->
-        <aside class="lg:w-72 bg-[#0d121d] border-b lg:border-b-0 lg:border-l border-gray-800/80 flex flex-col shrink-0 z-30">
-            <!-- شعار السيرفر -->
-            <div class="p-4 sm:p-5 border-b border-gray-800/80 flex items-center justify-between">
-                <div class="flex items-center gap-3">
-                    <div class="w-11 h-11 rounded-xl bg-gradient-to-br from-tactical-gold/25 to-tactical-olive/20 border border-tactical-gold/50 flex items-center justify-center">
-                        <i data-lucide="shield" class="w-6 h-6 text-tactical-gold"></i>
-                    </div>
-                    <div>
-                        <h2 class="font-black text-base gold-text-gradient leading-tight">جيش VALOR</h2>
-                        <p class="text-[11px] text-gray-400 font-semibold">Corrupt State RP</p>
-                    </div>
-                </div>
-                <!-- زر القائمة للموبايل -->
-                <button onclick="toggleMobileMenu()" class="lg:hidden p-2 rounded-lg bg-gray-800 text-gray-300 hover:text-white">
-                    <i data-lucide="menu" class="w-5 h-5"></i>
-                </button>
-            </div>
-
-            <!-- قائمة التنقل -->
-            <nav id="sidebar-nav" class="hidden lg:flex flex-col flex-1 p-3 space-y-1.5">
-                <button onclick="navigate('dashboard')" data-page="dashboard" class="nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-bold transition text-right">
-                    <i data-lucide="layout-dashboard" class="w-5 h-5"></i>
-                    <span>لوحة القيادة</span>
-                </button>
-                <button onclick="navigate('hierarchy')" data-page="hierarchy" class="nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-bold transition text-right">
-                    <i data-lucide="git-branch" class="w-5 h-5"></i>
-                    <span>الهيكل التنظيمي والرتب</span>
-                </button>
-                <button onclick="navigate('missions')" data-page="missions" class="nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-bold transition text-right">
-                    <i data-lucide="target" class="w-5 h-5"></i>
-                    <span>المهام والنقاط (0-3)</span>
-                </button>
-                <button onclick="navigate('command')" data-page="command" class="nav-btn w-full flex items-center justify-between px-4 py-3 rounded-xl text-sm font-bold transition text-right">
-                    <div class="flex items-center gap-3">
-                        <i data-lucide="crown" class="w-5 h-5"></i>
-                        <span>لوحة القيادة العليا</span>
-                    </div>
-                    <span class="text-[10px] px-1.5 py-0.5 rounded bg-tactical-gold/20 text-tactical-gold border border-tactical-gold/30">20-19</span>
-                </button>
-                <button onclick="navigate('logs')" data-page="logs" class="nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-bold transition text-right">
-                    <i data-lucide="scroll-text" class="w-5 h-5"></i>
-                    <span>سجل الترقيات والأحداث</span>
-                </button>
-
-                <!-- بطاقة العضو الحالي أسفل القائمة -->
-                <div class="mt-auto pt-4 border-t border-gray-800/80">
-                    <div class="p-3 rounded-xl bg-gray-900/90 border border-gray-800 mb-3">
-                        <div class="flex items-center gap-2.5">
-                            <div id="sidebar-avatar" class="w-11 h-11 shrink-0"></div>
-                            <div class="overflow-hidden">
-                                <p id="sidebar-name" class="text-sm font-bold text-white truncate">جاري التحميل...</p>
-                                <p id="sidebar-rank" class="text-[11px] text-tactical-gold font-semibold truncate">...</p>
-                            </div>
-                        </div>
-                    </div>
-                    <button onclick="handleLogout()" class="w-full flex items-center justify-center gap-2 py-2.5 rounded-xl bg-red-500/10 hover:bg-red-500/20 border border-red-500/30 text-red-400 text-xs font-bold transition">
-                        <i data-lucide="log-out" class="w-4 h-4"></i>
-                        <span>تسجيل الخروج</span>
-                    </button>
-                </div>
-            </nav>
-        </aside>
-
-        <!-- المحتوى الرئيسي -->
-        <main class="flex-1 p-4 sm:p-6 lg:p-8 overflow-y-auto max-w-7xl mx-auto w-full">
-            
-            <!-- ====== الصفحة 1: لوحة القيادة (DASHBOARD) ====== -->
-            <section id="page-dashboard" class="page-section space-y-6">
-                <!-- الترويسة الترحيبية -->
-                <div class="tactical-card-gold rounded-2xl p-5 sm:p-6 relative overflow-hidden">
-                    <div class="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-4">
-                        <div class="flex items-center gap-4">
-                            <div id="dash-avatar" class="w-16 h-16 sm:w-20 sm:h-20 shrink-0"></div>
-                            <div>
-                                <div class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-tactical-olive/20 border border-tactical-olive/40 text-lime-400 text-[11px] font-bold mb-2">
-                                    <span class="w-2 h-2 rounded-full bg-lime-400 animate-pulse"></span>
-                                    <span>حالة السيرفر: متصل ونشط • Valor</span>
-                                </div>
-                                <h1 class="text-2xl sm:text-3xl font-black text-white">أهلاً بك، <span id="dash-name" class="text-tactical-gold">...</span></h1>
-                                <p class="text-sm text-gray-300 mt-1">
-                                    الرتبة الحالية: <span id="dash-rank-title" class="font-bold text-white">...</span> 
-                                    • الكود: <span id="dash-handle" class="font-mono text-tactical-gold">...</span>
-                                </p>
-                            </div>
-                        </div>
-                        <div class="flex items-center gap-3 bg-gray-900/80 p-3.5 rounded-xl border border-gray-700/80">
-                            <div class="text-center px-3 border-l border-gray-700">
-                                <p class="text-[11px] text-gray-400">نقاطك الحالية</p>
-                                <p id="dash-points" class="text-2xl font-black text-tactical-gold">0</p>
-                            </div>
-                            <div class="text-center px-3">
-                                <p class="text-[11px] text-gray-400">مستوى الرتبة</p>
-                                <p id="dash-rank-num" class="text-2xl font-black text-lime-400">0</p>
-                            </div>
-                        </div>
-                    </div>
-
-                    <!-- شريط التقدم نحو الرتبة التالية (للرتب 0-3) -->
-                    <div id="dash-progress-container" class="mt-5 pt-4 border-t border-gray-700/50">
-                        <div class="flex justify-between items-center text-xs font-bold mb-1.5">
-                            <span id="dash-progress-label" class="text-gray-300">التقدم نحو الرتبة التالية</span>
-                            <span id="dash-progress-text" class="text-tactical-gold">0 / 100 نقطة</span>
-                        </div>
-                        <div class="w-full h-3 bg-gray-900 rounded-full overflow-hidden border border-gray-700">
-                            <div id="dash-progress-bar" class="h-full bg-gradient-to-l from-lime-500 to-tactical-gold rounded-full transition-all duration-500" style="width: 0%"></div>
-                        </div>
-                    </div>
-                </div>
-
-                <!-- قاعدة النظام الأساسية -->
-                <div class="rounded-xl bg-gradient-to-r from-red-950/40 via-gray-900 to-amber-950/30 border border-tactical-gold/30 p-4 flex items-start gap-3">
-                    <div class="p-2 rounded-lg bg-tactical-gold/15 text-tactical-gold shrink-0">
-                        <i data-lucide="alert-triangle" class="w-5 h-5"></i>
-                    </div>
-                    <div>
-                        <h3 class="text-sm font-bold text-tactical-gold">القاعدة التنظيمية للترقيات في جيش Valor</h3>
-                        <p class="text-xs sm:text-sm text-gray-300 mt-0.5 leading-relaxed">
-                            الرتب <strong>(0 - 1 - 2 - 3)</strong> تتم ترقيتها <span class="text-lime-400 font-bold">تلقائياً</span> فور إكمال النقاط المطلوبة. 
-                            أما باقي الرتب من <strong>(4 حتى 19)</strong> فتتم الترقية <span class="text-red-400 font-bold">حصراً بقرار من رتبة (20) قائد فصيل الجيش ورتبة (19) نائب قائد الجيش</span>.
-                        </p>
-                    </div>
-                </div>
-
-                <!-- بطاقات إحصائيات الفصيل -->
-                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-                    <div class="tactical-card rounded-2xl p-5 flex items-center justify-between">
-                        <div>
-                            <p class="text-xs text-gray-400 font-semibold">إجمالي أفراد الجيش</p>
-                            <p id="stat-total" class="text-3xl font-black text-white mt-1">0</p>
-                        </div>
-                        <div class="w-12 h-12 rounded-xl bg-blue-500/15 border border-blue-500/30 flex items-center justify-center text-blue-400">
-                            <i data-lucide="users" class="w-6 h-6"></i>
-                        </div>
-                    </div>
-                    <div class="tactical-card rounded-2xl p-5 flex items-center justify-between">
-                        <div>
-                            <p class="text-xs text-gray-400 font-semibold">القيادة العليا (15-20)</p>
-                            <p id="stat-high-command" class="text-3xl font-black text-tactical-gold mt-1">0</p>
-                        </div>
-                        <div class="w-12 h-12 rounded-xl bg-tactical-gold/15 border border-tactical-gold/30 flex items-center justify-center text-tactical-gold">
-                            <i data-lucide="crown" class="w-6 h-6"></i>
-                        </div>
-                    </div>
-                    <div class="tactical-card rounded-2xl p-5 flex items-center justify-between">
-                        <div>
-                            <p class="text-xs text-gray-400 font-semibold">مرشحو الإشراف (رتبة 14)</p>
-                            <p id="stat-candidates" class="text-3xl font-black text-purple-400 mt-1">0</p>
-                        </div>
-                        <div class="w-12 h-12 rounded-xl bg-purple-500/15 border border-purple-500/30 flex items-center justify-center text-purple-400">
-                            <i data-lucide="star" class="w-6 h-6"></i>
-                        </div>
-                    </div>
-                    <div class="tactical-card rounded-2xl p-5 flex items-center justify-between">
-                        <div>
-                            <p class="text-xs text-gray-400 font-semibold">إجمالي الترقيات المسجلة</p>
-                            <p id="stat-logs" class="text-3xl font-black text-lime-400 mt-1">0</p>
-                        </div>
-                        <div class="w-12 h-12 rounded-xl bg-tactical-olive/20 border border-tactical-olive/40 flex items-center justify-center text-lime-400">
-                            <i data-lucide="trending-up" class="w-6 h-6"></i>
-                        </div>
-                    </div>
-                </div>
-
-                <!-- آخر الترقيات في الفصيل -->
-                <div class="tactical-card rounded-2xl p-5">
-                    <div class="flex items-center justify-between mb-4">
-                        <h3 class="text-base font-bold text-white flex items-center gap-2">
-                            <i data-lucide="activity" class="w-5 h-5 text-tactical-gold"></i>
-                            <span>أحدث الترقيات والأحداث العسكرية</span>
-                        </h3>
-                        <button onclick="navigate('logs')" class="text-xs text-tactical-gold hover:underline font-bold">عرض السجل الكامل ←</button>
-                    </div>
-                    <div id="dash-recent-logs" class="space-y-2.5">
-                        <p class="text-sm text-gray-400 text-center py-4">لا توجد أحداث مسجلة بعد...</p>
-                    </div>
-                </div>
-            </section>
-
-            <!-- ====== الصفحة 2: الهيكل التنظيمي ورتب الجيش (HIERARCHY) ====== -->
-            <section id="page-hierarchy" class="page-section hidden space-y-6">
-                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-                    <div>
-                        <h2 class="text-2xl font-black gold-text-gradient">الهيكل التنظيمي ورتب الجيش</h2>
-                        <p class="text-sm text-gray-400">المؤسسة العسكرية لـ Valor • نظام التدرج والانضباط العسكري</p>
-                    </div>
-                </div>
-
-                <!-- أولاً: القيادة العليا والرتب الإشرافية (15 - 20) -->
-                <div class="tactical-card-gold rounded-2xl p-5 sm:p-6">
-                    <div class="flex items-center gap-3 mb-4 pb-3 border-b border-tactical-gold/25">
-                        <div class="p-2.5 rounded-xl bg-tactical-gold/20 text-tactical-gold">
-                            <i data-lucide="crown" class="w-6 h-6"></i>
-                        </div>
-                        <div>
-                            <h3 class="text-lg font-black text-tactical-gold">أولاً: القيادة العليا والرتب الإشرافية (15 - 20)</h3>
-                            <p class="text-xs text-gray-300">رتب إدارية وتنظيمية تُمنح بقرار حصري من القيادة العليا بناءً على الكفاءة والانضباط.</p>
-                        </div>
-                    </div>
-                    <div id="hierarchy-high" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3"></div>
-                </div>
-
-                <!-- ثانياً: الضباط الميدانيون (9 - 14) -->
-                <div class="tactical-card rounded-2xl p-5 sm:p-6 border border-purple-500/30">
-                    <div class="flex items-center gap-3 mb-4 pb-3 border-b border-gray-800">
-                        <div class="p-2.5 rounded-xl bg-purple-500/20 text-purple-400">
-                            <i data-lucide="medal" class="w-6 h-6"></i>
-                        </div>
-                        <div>
-                            <h3 class="text-lg font-black text-purple-300">ثانياً: فئة الضباط الميدانيين (9 - 14)</h3>
-                            <p class="text-xs text-gray-400">النخبة والمرشحون للإشراف • الوصول إلى رتبة (عقيد 14) يؤهلك للترشح للسلك الإشرافي.</p>
-                        </div>
-                    </div>
-                    <div id="hierarchy-officers" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3"></div>
-                </div>
-
-                <!-- ثالثاً: صف الضباط (4 - 8) -->
-                <div class="tactical-card rounded-2xl p-5 sm:p-6 border border-blue-500/30">
-                    <div class="flex items-center gap-3 mb-4 pb-3 border-b border-gray-800">
-                        <div class="p-2.5 rounded-xl bg-blue-500/20 text-blue-400">
-                            <i data-lucide="shield-alert" class="w-6 h-6"></i>
-                        </div>
-                        <div>
-                            <h3 class="text-lg font-black text-blue-300">ثالثاً: فئة صف الضباط (4 - 8)</h3>
-                            <p class="text-xs text-gray-400">ترقية إدارية حصراً من خلال رتبة (20) قائد الجيش ورتبة (19) نائب القائد.</p>
-                        </div>
-                    </div>
-                    <div id="hierarchy-nco" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3"></div>
-                </div>
-
-                <!-- رابعاً: الأفراد والمجندون (0 - 3) -->
-                <div class="tactical-card rounded-2xl p-5 sm:p-6 border border-tactical-olive/40">
-                    <div class="flex items-center gap-3 mb-4 pb-3 border-b border-gray-800">
-                        <div class="p-2.5 rounded-xl bg-tactical-olive/25 text-lime-400">
-                            <i data-lucide="award" class="w-6 h-6"></i>
-                        </div>
-                        <div>
-                            <h3 class="text-lg font-black text-lime-400">رابعاً: فئة الأفراد والمجندين (0 - 3) — ترقية تلقائية</h3>
-                            <p class="text-xs text-gray-400">تتم الترقية تلقائياً بمجرد إكمال النقاط المطلوبة من خلال التدريبات والمهام.</p>
-                        </div>
-                    </div>
-                    <div id="hierarchy-enlisted" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3"></div>
-                </div>
-            </section>
-
-            <!-- ====== الصفحة 3: المهام والنقاط والترقية التلقائية (MISSIONS) ====== -->
-            <section id="page-missions" class="page-section hidden space-y-6">
-                <div>
-                    <h2 class="text-2xl font-black text-white flex items-center gap-2">
-                        <i data-lucide="target" class="w-7 h-7 text-lime-400"></i>
-                        <span>المهام والتدريبات • نظام النقاط والترقية التلقائية</span>
-                    </h2>
-                    <p class="text-sm text-gray-400 mt-1">أكمل المهام الميدانية لكسب النقاط. للرتب (0 - 3) تتم الترقية <span class="text-lime-400 font-bold">تلقائياً</span> فور بلوغ النقاط المطلوبة.</p>
-                </div>
-
-                <!-- شريط حالة العضو في المهام -->
-                <div class="tactical-card rounded-2xl p-5 border border-tactical-olive/40">
-                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-3">
-                        <div>
-                            <p class="text-xs text-gray-400">رتبتك الحالية</p>
-                            <h3 id="mission-rank-text" class="text-xl font-black text-tactical-gold">...</h3>
-                        </div>
-                        <div class="text-left">
-                            <p class="text-xs text-gray-400">رصيد النقاط</p>
-                            <p id="mission-points-text" class="text-2xl font-black text-lime-400">0 نقطة</p>
-                        </div>
-                    </div>
-                    <div id="mission-auto-note" class="text-xs p-3 rounded-xl bg-gray-900 border border-gray-800 text-gray-300"></div>
-                </div>
-
-                <!-- شبكة المهام -->
-                <div class="grid grid-cols-1 md:grid-cols-2 gap-4" id="missions-grid"></div>
-            </section>
-
-            <!-- ====== الصفحة 4: لوحة تحكم القيادة العليا (COMMAND PANEL 20 & 19) ====== -->
-            <section id="page-command" class="page-section hidden space-y-6">
-                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                    <div>
-                        <h2 class="text-2xl font-black gold-text-gradient flex items-center gap-2">
-                            <i data-lucide="crown" class="w-7 h-7 text-tactical-gold"></i>
-                            <span>لوحة تحكم القيادة العليا (رتبة 20 و 19)</span>
-                        </h2>
-                        <p class="text-sm text-gray-400 mt-0.5">إدارة أعضاء الفصيل، الترقيات الإدارية، تعديل النقاط، والتجنيد.</p>
-                    </div>
-                    <button id="btn-open-add-member" onclick="openAddMemberModal()" class="hidden px-4 py-2.5 rounded-xl bg-tactical-gold hover:bg-yellow-500 text-black font-extrabold text-sm flex items-center justify-center gap-2 shadow-lg">
-                        <i data-lucide="user-plus" class="w-4 h-4"></i>
-                        <span>إضافة عضو جديد</span>
-                    </button>
-                </div>
-
-                <!-- رسالة قفل الصلاحية لمن هم أقل من رتبة 19 -->
-                <div id="command-locked-banner" class="hidden tactical-card rounded-2xl p-8 text-center border border-red-500/40">
-                    <div class="w-16 h-16 rounded-2xl bg-red-500/15 border border-red-500/30 flex items-center justify-center text-red-400 mx-auto mb-4">
-                        <i data-lucide="lock" class="w-8 h-8"></i>
-                    </div>
-                    <h3 class="text-xl font-black text-red-400">منطقة محظورة — صلاحية القيادة العليا فقط</h3>
-                    <p class="text-sm text-gray-300 mt-2 max-w-lg mx-auto">
-                        عذراً، أزرار الترقية وتنزيل الرتبة وإضافة/خصم النقاط والطرد محصورة <strong>حصراً</strong> في 
-                        <span class="text-tactical-gold font-bold">قائد فصيل الجيش (رتبة 20)</span> و 
-                        <span class="text-tactical-gold font-bold">نائب قائد الجيش (رتبة 19)</span>.
-                    </p>
-                </div>
-
-                <!-- محتوى لوحة القيادة (متاح فقط لرتبة 20 و 19) -->
-                <div id="command-content" class="hidden space-y-4">
-                    <!-- البحث والفلترة -->
-                    <div class="tactical-card rounded-2xl p-4 flex flex-col sm:flex-row gap-3">
-                        <div class="relative flex-1">
-                            <i data-lucide="search" class="w-4 h-4 text-gray-400 absolute right-3.5 top-3.5"></i>
-                            <input id="cmd-search" oninput="renderMembersTable()" type="text" placeholder="ابحث بالاسم، الكود (ID)، أو اسم المستخدم..." class="w-full bg-gray-900 border border-gray-700 focus:border-tactical-gold rounded-xl py-2.5 pr-10 pl-4 text-sm text-white outline-none">
-                        </div>
-                        <select id="cmd-filter" onchange="renderMembersTable()" class="bg-gray-900 border border-gray-700 focus:border-tactical-gold rounded-xl py-2.5 px-4 text-sm text-white outline-none">
-                            <option value="all">جميع الفئات</option>
-                            <option value="high">القيادة العليا (15 - 20)</option>
-                            <option value="officers">الضباط الميدانيون (9 - 14)</option>
-                            <option value="nco">صف الضباط (4 - 8)</option>
-                            <option value="enlisted">الأفراد والمجندون (0 - 3)</option>
-                        </select>
-                    </div>
-
-                    <!-- جدول الأعضاء -->
-                    <div class="tactical-card rounded-2xl overflow-hidden">
-                        <div class="overflow-x-auto">
-                            <table class="w-full text-right border-collapse">
-                                <thead>
-                                    <tr class="bg-gray-900/90 border-b border-gray-800 text-xs text-gray-400 uppercase">
-                                        <th class="p-4 font-bold">الجندي / الكود</th>
-                                        <th class="p-4 font-bold">الرتبة الحالية</th>
-                                        <th class="p-4 font-bold text-center">النقاط</th>
-                                        <th class="p-4 font-bold text-center">التحكم والإجراءات</th>
-                                    </tr>
-                                </thead>
-                                <tbody id="members-table-body" class="divide-y divide-gray-800/70 text-sm"></tbody>
-                            </table>
-                        </div>
-                    </div>
-                </div>
-            </section>
-
-            <!-- ====== الصفحة 5: سجل الترقيات والأحداث (LOGS) ====== -->
-            <section id="page-logs" class="page-section hidden space-y-6">
-                <div>
-                    <h2 class="text-2xl font-black text-white flex items-center gap-2">
-                        <i data-lucide="scroll-text" class="w-7 h-7 text-tactical-gold"></i>
-                        <span>سجل الترقيات والأحداث العسكرية</span>
-                    </h2>
-                    <p class="text-sm text-gray-400 mt-1">توثيق حي لجميع الترقيات التلقائية (0-3) والترقيات الإدارية الصادرة عن رتبة 20 و 19.</p>
-                </div>
-                <div id="logs-list" class="space-y-3"></div>
-            </section>
-
-        </main>
-    </div>
-
-    <!-- ========================================== -->
-    <!-- نافذة إضافة عضو جديد (Modal)                -->
-    <!-- ========================================== -->
-    <div id="add-member-modal" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
-        <div class="tactical-card-gold rounded-2xl w-full max-w-md p-6">
-            <div class="flex items-center justify-between mb-4">
-                <h3 class="text-lg font-black text-tactical-gold">إضافة جندي جديد يدوياً</h3>
-                <button onclick="closeAddMemberModal()" class="text-gray-400 hover:text-white"><i data-lucide="x" class="w-5 h-5"></i></button>
-            </div>
-            <form onsubmit="handleAddMember(event)" class="space-y-3.5">
-                <div>
-                    <label class="block text-xs font-bold text-gray-300 mb-1">الاسم داخل اللعبة</label>
-                    <input id="add-name" type="text" required class="w-full bg-gray-900 border border-gray-700 rounded-xl py-2.5 px-3 text-sm text-white outline-none focus:border-tactical-gold">
-                </div>
-                <div class="grid grid-cols-2 gap-3">
-                    <div>
-                        <label class="block text-xs font-bold text-gray-300 mb-1">اسم المستخدم</label>
-                        <input id="add-username" type="text" required class="w-full bg-gray-900 border border-gray-700 rounded-xl py-2.5 px-3 text-sm text-white outline-none focus:border-tactical-gold">
-                    </div>
-                    <div>
-                        <label class="block text-xs font-bold text-gray-300 mb-1">كود اللعبة (ID)</label>
-                        <input id="add-id" type="text" required placeholder="#1234" class="w-full bg-gray-900 border border-gray-700 rounded-xl py-2.5 px-3 text-sm text-white outline-none focus:border-tactical-gold">
-                    </div>
-                </div>
-                <div class="grid grid-cols-2 gap-3">
-                    <div>
-                        <label class="block text-xs font-bold text-gray-300 mb-1">الرتبة الابتدائية</label>
-                        <select id="add-rank" class="w-full bg-gray-900 border border-gray-700 rounded-xl py-2.5 px-2 text-sm text-white outline-none focus:border-tactical-gold"></select>
-                    </div>
-                    <div>
-                        <label class="block text-xs font-bold text-gray-300 mb-1">النقاط</label>
-                        <input id="add-points" type="number" value="0" min="0" class="w-full bg-gray-900 border border-gray-700 rounded-xl py-2.5 px-3 text-sm text-white outline-none focus:border-tactical-gold">
-                    </div>
-                </div>
-                <div class="flex gap-2 pt-2">
-                    <button type="submit" class="flex-1 py-2.5 rounded-xl bg-tactical-gold text-black font-extrabold text-sm hover:bg-yellow-400">حفظ وإضافة</button>
-                    <button type="button" onclick="closeAddMemberModal()" class="px-4 py-2.5 rounded-xl bg-gray-800 text-gray-300 font-bold text-sm hover:bg-gray-700">إلغاء</button>
-                </div>
-            </form>
+      <!-- نموذج التجنيد -->
+      <form id="register-form" onsubmit="handleRegister(event)" class="hidden space-y-4">
+        <div>
+          <label class="block text-xs text-gray-400 mb-1">الاسم داخل اللعبة (RP Name)</label>
+          <input id="reg-name" type="text" required placeholder="مثال: حسام مرعي" class="w-full px-4 py-2.5 rounded-xl bg-[#0b0f14] border border-gray-700 focus:border-yellow-500 outline-none" />
         </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs text-gray-400 mb-1">اسم المستخدم للدخول</label>
+            <input id="reg-username" type="text" required pattern="[a-zA-Z0-9._-]+" placeholder="profhossam" class="w-full px-3 py-2.5 rounded-xl bg-[#0b0f14] border border-gray-700 focus:border-yellow-500 outline-none text-sm" />
+          </div>
+          <div>
+            <label class="block text-xs text-gray-400 mb-1">المعرف (ID)</label>
+            <input id="reg-id" type="text" required placeholder="12345" class="w-full px-3 py-2.5 rounded-xl bg-[#0b0f14] border border-gray-700 focus:border-yellow-500 outline-none text-sm" />
+          </div>
+        </div>
+        <div>
+          <label class="block text-xs text-gray-400 mb-1">كلمة المرور (6 أحرف على الأقل)</label>
+          <input id="reg-password" type="password" required minlength="6" placeholder="••••••••" class="w-full px-4 py-2.5 rounded-xl bg-[#0b0f14] border border-gray-700 focus:border-yellow-500 outline-none" />
+        </div>
+        <button type="submit" class="w-full py-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-black transition">إتمام التجنيد (رتبة 0 - مستجد)</button>
+      </form>
     </div>
+  </div>
 
-    <!-- ========================================== -->
-    <!-- منطق التطبيق وقاعدة البيانات السحابية       -->
-    <!-- ========================================== -->
-    <script type="module">
-        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
-        import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
-        import { getFirestore, collection, doc, setDoc, updateDoc, deleteDoc, addDoc, onSnapshot, getDocs } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+  <!-- التطبيق الرئيسي -->
+  <div id="app-view" class="hidden flex-1 flex flex-col lg:flex-row">
+    <!-- الشريط الجانبي -->
+    <aside class="w-full lg:w-72 bg-[#10161e] border-b lg:border-b-0 lg:border-l border-gray-800 p-5 flex flex-col">
+      <div class="flex items-center gap-3 pb-5 border-b border-gray-800">
+        <div id="sidebar-avatar" class="w-14 h-14 flex-shrink-0"></div>
+        <div class="min-w-0">
+          <h2 id="sidebar-name" class="font-bold text-white truncate">---</h2>
+          <p id="sidebar-rank" class="text-xs text-yellow-400 font-semibold truncate">---</p>
+          <p id="sidebar-id" class="text-[11px] text-gray-500">ID: ---</p>
+        </div>
+      </div>
 
-        // ==========================================
-        // تعريف الرتب العسكرية (0 - 20)
-        // ==========================================
-        const RANKS = [
-            { level: 20, title: "قائد فصيل الجيش", category: "high", badge: "crown", color: "text-yellow-300 bg-yellow-500/20 border-yellow-500/50" },
-            { level: 19, title: "نائب قائد الجيش", category: "high", badge: "crown", color: "text-amber-300 bg-amber-500/20 border-amber-500/50" },
-            { level: 18, title: "فريق أول", category: "high", badge: "star", color: "text-yellow-400 bg-yellow-500/15 border-yellow-500/40" },
-            { level: 17, title: "فريق", category: "high", badge: "star", color: "text-yellow-400 bg-yellow-500/15 border-yellow-500/40" },
-            { level: 16, title: "لواء", category: "high", badge: "shield", color: "text-yellow-400 bg-yellow-500/15 border-yellow-500/40" },
-            { level: 15, title: "عميد", category: "high", badge: "shield", color: "text-yellow-400 bg-yellow-500/15 border-yellow-500/40" },
+      <nav class="flex-1 py-4 space-y-1.5 text-sm font-bold">
+        <button onclick="navigate('dashboard')" data-nav="dashboard" class="nav-btn w-full text-right px-4 py-2.5 rounded-xl hover:bg-gray-800 transition">📊 لوحة القيادة</button>
+        <button onclick="navigate('ranks')" data-nav="ranks" class="nav-btn w-full text-right px-4 py-2.5 rounded-xl hover:bg-gray-800 transition">🎖️ الهيكل التنظيمي (0-20)</button>
+        <button onclick="navigate('missions')" data-nav="missions" class="nav-btn w-full text-right px-4 py-2.5 rounded-xl hover:bg-gray-800 transition">🎯 المهام والترقية التلقائية</button>
+        <button id="nav-command-btn" onclick="navigate('command')" data-nav="command" class="nav-btn hidden w-full text-right px-4 py-2.5 rounded-xl text-yellow-400 hover:bg-yellow-500/10 transition">👑 لوحة القيادة العليا (19-20)</button>
+        <button onclick="navigate('logs')" data-nav="logs" class="nav-btn w-full text-right px-4 py-2.5 rounded-xl hover:bg-gray-800 transition">📜 سجل الترقيات</button>
+      </nav>
 
-            { level: 14, title: "عقيد (مرشح للإشراف)", category: "officers", badge: "medal", color: "text-purple-300 bg-purple-500/20 border-purple-500/40" },
-            { level: 13, title: "مقدم", category: "officers", badge: "medal", color: "text-purple-300 bg-purple-500/15 border-purple-500/30" },
-            { level: 12, title: "رائد", category: "officers", badge: "medal", color: "text-purple-300 bg-purple-500/15 border-purple-500/30" },
-            { level: 11, title: "نقيب", category: "officers", badge: "award", color: "text-purple-300 bg-purple-500/15 border-purple-500/30" },
-            { level: 10, title: "ملازم أول", category: "officers", badge: "award", color: "text-purple-300 bg-purple-500/15 border-purple-500/30" },
-            { level: 9, title: "ملازم", category: "officers", badge: "award", color: "text-purple-300 bg-purple-500/15 border-purple-500/30" },
+      <button onclick="handleLogout()" class="w-full py-2.5 rounded-xl bg-red-600/20 text-red-400 hover:bg-red-600 hover:text-white text-sm font-bold transition">تسجيل الخروج</button>
+    </aside>
 
-            { level: 8, title: "رئيس الرقباء", category: "nco", badge: "chevrons-up", color: "text-blue-300 bg-blue-500/20 border-blue-500/40" },
-            { level: 7, title: "رقيب أول", category: "nco", badge: "chevrons-up", color: "text-blue-300 bg-blue-500/15 border-blue-500/30" },
-            { level: 6, title: "رقيب", category: "nco", badge: "chevron-up", color: "text-blue-300 bg-blue-500/15 border-blue-500/30" },
-            { level: 5, title: "وكيل رقيب", category: "nco", badge: "chevron-up", color: "text-blue-300 bg-blue-500/15 border-blue-500/30" },
-            { level: 4, title: "عريف", category: "nco", badge: "chevron-up", color: "text-blue-300 bg-blue-500/15 border-blue-500/30" },
+    <!-- المحتوى الرئيسي -->
+    <main class="flex-1 p-5 lg:p-8 overflow-y-auto">
+      <!-- 1. لوحة القيادة -->
+      <section id="view-dashboard" class="view-section space-y-6">
+        <div class="flex flex-wrap items-center justify-between gap-4">
+          <div>
+            <h1 class="text-2xl font-black text-white">لوحة القيادة</h1>
+            <p class="text-sm text-gray-400">مرحباً بك في المؤسسة العسكرية لـ سيرفر Valor</p>
+          </div>
+          <span class="px-4 py-1.5 rounded-full bg-yellow-500/10 border border-yellow-500/40 text-yellow-400 text-xs font-bold">سيرفر Valor | Corrupt State</span>
+        </div>
 
-            { level: 3, title: "عسكري", category: "enlisted", badge: "shield-check", color: "text-lime-300 bg-lime-500/20 border-lime-500/40", reqPoints: 500 },
-            { level: 2, title: "جندي أول", category: "enlisted", badge: "user-check", color: "text-lime-300 bg-lime-500/15 border-lime-500/30", reqPoints: 250 },
-            { level: 1, title: "جندي", category: "enlisted", badge: "user", color: "text-lime-300 bg-lime-500/15 border-lime-500/30", reqPoints: 100 },
-            { level: 0, title: "مستجد", category: "enlisted", badge: "user-plus", color: "text-gray-300 bg-gray-500/20 border-gray-500/40", reqPoints: 0 },
-        ];
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+          <div class="military-card rounded-2xl p-5 flex items-center gap-4">
+            <div id="dash-avatar" class="w-16 h-16 flex-shrink-0"></div>
+            <div>
+              <p class="text-xs text-gray-400">رتبتك الحالية</p>
+              <p id="dash-rank" class="text-lg font-black text-yellow-400">---</p>
+            </div>
+          </div>
+          <div class="military-card rounded-2xl p-5">
+            <p class="text-xs text-gray-400">النقاط القتالية</p>
+            <p id="dash-points" class="text-3xl font-black text-emerald-400 mt-1">0</p>
+          </div>
+          <div class="military-card rounded-2xl p-5">
+            <p class="text-xs text-gray-400">إجمالي أفراد الجيش</p>
+            <p id="dash-total-members" class="text-3xl font-black text-blue-400 mt-1">0</p>
+          </div>
+        </div>
 
-        // متطلبات النقاط للترقية التلقائية (0 -> 1 -> 2 -> 3)
-        const AUTO_PROMOTE_THRESHOLDS = {
-            1: 100,
-            2: 250,
-            3: 500
-        };
+        <!-- شريط التقدم للرتب 0-3 -->
+        <div id="auto-promo-box" class="military-card rounded-2xl p-6">
+          <div class="flex justify-between items-center mb-2">
+            <h3 class="font-bold text-white">التقدم نحو الترقية التلقائية (رتب 0 - 3)</h3>
+            <span id="promo-label" class="text-xs text-yellow-400 font-bold">0 / 100 نقطة</span>
+          </div>
+          <div class="w-full h-3 bg-gray-800 rounded-full overflow-hidden">
+            <div id="promo-bar" class="h-full bg-gradient-to-l from-yellow-400 to-emerald-500 transition-all duration-500" style="width: 0%"></div>
+          </div>
+          <p class="text-xs text-gray-400 mt-3">تتم ترقية الرتب (0 → 1 → 2 → 3) تلقائياً عند إكمال النقاط. باقي الرتب تتم ترقيتها حصرياً من قِبل رتبة (20) ورتبة (19).</p>
+        </div>
 
-        // المهام المتاحة لكسب النقاط
-        const MISSIONS = [
-            { id: "training", title: "حضور تدريب عسكري ميداني", desc: "المشاركة الكاملة في الطابور والتدريبات القتالية.", points: 50, icon: "crosshair" },
-            { id: "gate", title: "حراسة البوابة الرئيسية (30 دقيقة)", desc: "التحقق من الهويات وتأمين مدخل القاعدة العسكرية.", points: 35, icon: "shield" },
-            { id: "patrol", title: "دورية ميدانية في سيرفر Valor", desc: "مراقبة الطرق وتنفيذ أوامر الضابط الميداني.", points: 45, icon: "compass" },
-            { id: "invite", title: "دعوة وتجنيد عضو جديد للفصيل", desc: "استقطاب مجند جديد وإحضاره للالتحاق بالجيش.", points: 100, icon: "user-plus" }
-        ];
+        <!-- آخر الأحداث -->
+        <div class="military-card rounded-2xl p-6">
+          <h3 class="font-bold text-white mb-4">آخر التحديثات والترقيات</h3>
+          <div id="dash-recent-logs" class="space-y-2 text-sm text-gray-300"></div>
+        </div>
+      </section>
 
-        // بيانات مبدئية (Seed Data) في حال كانت قاعدة البيانات فارغة
-        const INITIAL_MEMBERS = [
-            { id: "seed_20", username: "commander", password: "123", name: "الجنرال صقر", gameId: "#0001", rank: 20, points: 5000 },
-            { id: "seed_19", username: "deputy", password: "123", name: "النائب رعد", gameId: "#0002", rank: 19, points: 4200 },
-            { id: "seed_14", username: "colonel", password: "123", name: "طارق الحربي", gameId: "#0104", rank: 14, points: 2100 },
-            { id: "seed_1", username: "soldier", password: "123", name: "خالد الشمري", gameId: "#1082", rank: 1, points: 120 },
-            { id: "seed_0", username: "recruit", password: "123", name: "سالم الدوسري", gameId: "#2055", rank: 0, points: 60 },
-        ];
+      <!-- 2. الهيكل التنظيمي -->
+      <section id="view-ranks" class="view-section hidden space-y-6">
+        <div>
+          <h1 class="text-2xl font-black text-white">الهيكل التنظيمي ورتب الجيش — سيرفر Valor</h1>
+          <p class="text-sm text-gray-400 mt-1">ينقسم النظام العسكري إلى مسارين رئيسيين: القيادة العليا (15-20) والرتب الميدانية (0-14).</p>
+        </div>
+        <div id="ranks-container" class="space-y-6"></div>
+      </section>
 
-        // متغيرات الحالة (State)
-        let db = null;
-        let auth = null;
-        let appId = typeof __app_id !== 'undefined' ? __app_id : 'valor-army-rp';
-        let members = [];
-        let logs = [];
-        let currentUser = null;
-        let useFirestore = false;
+      <!-- 3. المهام -->
+      <section id="view-missions" class="view-section hidden space-y-6">
+        <div>
+          <h1 class="text-2xl font-black text-white">المهام اليومية والتدريبات</h1>
+          <p class="text-sm text-gray-400">أنجز المهام لجمع النقاط. الرتب (0-3) تترقى تلقائياً عند الوصول للحد المطلوب (100 / 250 / 500).</p>
+        </div>
+        <div id="missions-grid" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+      </section>
 
-        // دوال مساعدة
-        const getRankInfo = (lvl) => RANKS.find(r => r.level === Number(lvl)) || RANKS[RANKS.length - 1];
-        const canManage = (user) => user && (Number(user.rank) === 20 || Number(user.rank) === 19);
+      <!-- 4. لوحة القيادة العليا (19 - 20) -->
+      <section id="view-command" class="view-section hidden space-y-6">
+        <div>
+          <h1 class="text-2xl font-black text-yellow-400">لوحة تحكم القيادة العليا (رتبة 19 و 20)</h1>
+          <p class="text-sm text-gray-400">إدارة الأعضاء، الترقيات اليدوية، تعديل النقاط، والفصل.</p>
+        </div>
+        <div class="military-card rounded-2xl overflow-x-auto">
+          <table class="w-full text-right text-sm">
+            <thead class="bg-gray-900/70 text-gray-400 border-b border-gray-800">
+              <tr>
+                <th class="p-4">العضو</th>
+                <th class="p-4">الرتبة</th>
+                <th class="p-4">النقاط</th>
+                <th class="p-4">التحكم (ترقية / نقاط / طرد)</th>
+              </tr>
+            </thead>
+            <tbody id="command-table-body" class="divide-y divide-gray-800"></tbody>
+          </table>
+        </div>
+      </section>
 
-        // ==========================================
-        // مولّد الرموز والأيقونات العسكرية (SVG Badges & Avatars)
-        // ==========================================
-        function getMilitaryBadgeSVG(rankLevel, sizeClass = "w-10 h-10") {
-            const lvl = Number(rankLevel) || 0;
-            let frameClass = "";
-            let bgGrad = "";
-            let iconSVG = "";
+      <!-- 5. سجل الترقيات -->
+      <section id="view-logs" class="view-section hidden space-y-6">
+        <h1 class="text-2xl font-black text-white">سجل الترقيات والأحداث الحي</h1>
+        <div id="logs-list" class="military-card rounded-2xl p-5 space-y-3"></div>
+      </section>
+    </main>
+  </div>
 
-            if (lvl >= 15) {
-                // القيادة العليا (15 - 20): تاج / نسر ذهبي وإطار ذهبي متوهج
-                frameClass = "border-yellow-400/70 shadow-[0_0_12px_rgba(212,175,55,0.45)]";
-                bgGrad = "from-amber-900/90 via-yellow-950/90 to-gray-950";
-                const starsCount = Math.min(3, Math.max(1, lvl - 14));
-                const stars = Array.from({ length: starsCount }, (_, i) => {
-                    const x = 24 + (i - (starsCount - 1) / 2) * 9;
-                    return `<circle cx="${x}" cy="37" r="2.2" fill="#fef08a"/>`;
-                }).join('');
-                iconSVG = lvl >= 19
-                    ? `<path d="M12 29L15 16L21 22L24 12L27 22L33 16L36 29H12Z" fill="#facc15" stroke="#fef08a" stroke-width="1.5" stroke-linejoin="round"/>
-                       <rect x="13" y="30.5" width="22" height="3" rx="1.5" fill="#d4af37"/>
-                       ${stars}`
-                    : `<path d="M24 11L35 16V25C35 31.5 30 35.8 24 38C18 35.8 13 31.5 13 25V16L24 11Z" fill="rgba(212,175,55,0.22)" stroke="#facc15" stroke-width="2"/>
-                       <polygon points="24,16 26.2,21 31.5,21.5 27.5,25 28.7,30.2 24,27.4 19.3,30.2 20.5,25 16.5,21.5 21.8,21" fill="#fde047"/>
-                       ${stars}`;
-            } else if (lvl >= 9) {
-                // الضباط الميدانيون (9 - 14): نجمة تكتيكية وأشرطة ذهبية داكنة / برونزية
-                frameClass = "border-purple-400/60 shadow-[0_0_10px_rgba(168,85,247,0.3)]";
-                bgGrad = "from-purple-950/90 via-gray-900 to-gray-950";
-                const stripes = lvl >= 12 ? `<path d="M14 33H34M16 37H32" stroke="#d8b4fe" stroke-width="2" stroke-linecap="round"/>` : `<path d="M16 34H32" stroke="#d8b4fe" stroke-width="2" stroke-linecap="round"/>`;
-                iconSVG = `<path d="M24 10L34 15V23C34 29 29.5 33 24 35C18.5 33 14 29 14 23V15L24 10Z" fill="rgba(168,85,247,0.2)" stroke="#c084fc" stroke-width="1.8"/>
-                           <polygon points="24,14.5 26.4,19.4 31.8,20.2 27.9,24 28.8,29.4 24,26.8 19.2,29.4 20.1,24 16.2,20.2 21.6,19.4" fill="#e9d5ff"/>
-                           ${stripes}`;
-            } else if (lvl >= 4) {
-                // صف الضباط (4 - 8): شيفرونات V متدرجة
-                frameClass = "border-blue-400/50 shadow-[0_0_8px_rgba(96,165,250,0.25)]";
-                bgGrad = "from-slate-800 via-blue-950/80 to-gray-950";
-                const chevrons = lvl >= 7 ? 3 : lvl >= 5 ? 2 : 1;
-                const paths = Array.from({ length: chevrons }, (_, i) => {
-                    const y = 21 + i * 6.5;
-                    return `<path d="M14 ${y}L24 ${y - 6.5}L34 ${y}" fill="none" stroke="#93c5fd" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>`;
-                }).join('');
-                iconSVG = `${paths}${lvl === 8 ? `<circle cx="24" cy="37" r="2.3" fill="#bfdbfe"/>` : ''}`;
-            } else {
-                // الأفراد والمجندون (0 - 3): خوذة عسكرية أساسية
-                frameClass = "border-lime-500/45";
-                bgGrad = "from-lime-950/80 via-gray-900 to-gray-950";
-                const bar = lvl > 0
-                    ? Array.from({ length: lvl }, (_, i) => {
-                        const x = 24 + (i - (lvl - 1) / 2) * 7;
-                        return `<rect x="${x - 2}" y="35" width="4" height="3" rx="1" fill="#a3e635"/>`;
-                    }).join('')
-                    : '';
-                iconSVG = `<path d="M13 26C13 18.5 17.8 13.5 24 13.5C30.2 13.5 35 18.5 35 26V28.5C35 29.3 34.3 30 33.5 30H14.5C13.7 30 13 29.3 13 28.5V26Z" fill="#4d7c0f" stroke="#a3e635" stroke-width="1.8"/>
-                           <path d="M13 24H35" stroke="#d9f99d" stroke-width="1.5" opacity="0.7"/>
-                           <path d="M18 30V32.5M30 30V32.5" stroke="#a3e635" stroke-width="1.8" stroke-linecap="round"/>
-                           ${bar}`;
-            }
+  <!-- Firebase v11 Modular Script -->
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+    import { getAuth, signInWithEmailAndPassword, createUserWithEmailAndPassword, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+    import { getFirestore, collection, doc, setDoc, updateDoc, deleteDoc, addDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
 
-            return `
-                <div class="${sizeClass} rounded-xl bg-gradient-to-br ${bgGrad} border ${frameClass} flex items-center justify-center relative shrink-0 select-none" title="رتبة (${lvl})">
-                    <svg viewBox="0 0 48 48" class="w-4/5 h-4/5" xmlns="http://www.w3.org/2000/svg">
-                        ${iconSVG}
-                    </svg>
-                    <span class="absolute -bottom-1 -left-1 px-1 min-w-[18px] h-[18px] rounded-md bg-gray-950 border border-current text-[10px] font-black text-white flex items-center justify-center leading-none">${lvl}</span>
-                </div>
-            `;
-        }
+    // ضع هنا إعدادات مشروع Firebase الخاص بك
+    const firebaseConfig = {
+      apiKey: "YOUR_API_KEY",
+      authDomain: "YOUR_PROJECT.firebaseapp.com",
+      projectId: "YOUR_PROJECT_ID",
+      storageBucket: "YOUR_PROJECT.appspot.com",
+      messagingSenderId: "YOUR_SENDER_ID",
+      appId: "YOUR_APP_ID"
+    };
 
-        // إظهار الإشعارات (Toast)
-        window.showToast = function(msg, type = 'info') {
-            const container = document.getElementById('toast-container');
-            const el = document.createElement('div');
-            const styles = {
-                success: 'bg-lime-950/95 border-lime-500/50 text-lime-200',
-                error: 'bg-red-950/95 border-red-500/50 text-red-200',
-                gold: 'bg-amber-950/95 border-tactical-gold text-yellow-200',
-                info: 'bg-gray-900/95 border-gray-600 text-gray-200'
-            };
-            el.className = `pointer-events-auto p-3.5 rounded-xl border shadow-xl text-sm font-bold flex items-center gap-2.5 transition-all transform translate-x-0 ${styles[type] || styles.info}`;
-            el.innerHTML = `<i data-lucide="${type === 'gold' ? 'award' : type === 'error' ? 'alert-circle' : 'check-circle'}" class="w-5 h-5 shrink-0"></i><span>${msg}</span>`;
-            container.appendChild(el);
-            lucide.createIcons();
-            setTimeout(() => {
-                el.style.opacity = '0';
-                setTimeout(() => el.remove(), 300);
-            }, 4000);
-        };
+    const RANKS = [
+      { id: 0, title: "مستجد", group: "الأفراد والمجندون", reqPoints: 0 },
+      { id: 1, title: "جندي", group: "الأفراد والمجندون", reqPoints: 100 },
+      { id: 2, title: "جندي أول", group: "الأفراد والمجندون", reqPoints: 250 },
+      { id: 3, title: "عسكري", group: "الأفراد والمجندون", reqPoints: 500 },
+      { id: 4, title: "عريف", group: "صف الضباط" },
+      { id: 5, title: "وكيل رقيب", group: "صف الضباط" },
+      { id: 6, title: "رقيب", group: "صف الضباط" },
+      { id: 7, title: "رقيب أول", group: "صف الضباط" },
+      { id: 8, title: "رئيس الرقباء", group: "صف الضباط" },
+      { id: 9, title: "ملازم", group: "الضباط الميدانيون" },
+      { id: 10, title: "ملازم أول", group: "الضباط الميدانيون" },
+      { id: 11, title: "نقيب", group: "الضباط الميدانيون" },
+      { id: 12, title: "رائد", group: "الضباط الميدانيون" },
+      { id: 13, title: "مقدم", group: "الضباط الميدانيون" },
+      { id: 14, title: "عقيد (مرشح للرتب الإشرافية)", group: "الضباط الميدانيون" },
+      { id: 15, title: "عميد", group: "القيادة العليا والرتب الإشرافية" },
+      { id: 16, title: "لواء", group: "القيادة العليا والرتب الإشرافية" },
+      { id: 17, title: "فريق", group: "القيادة العليا والرتب الإشرافية" },
+      { id: 18, title: "فريق أول", group: "القيادة العليا والرتب الإشرافية" },
+      { id: 19, title: "نائب قائد الجيش", group: "القيادة العليا والرتب الإشرافية" },
+      { id: 20, title: "قائد فصيل الجيش", group: "القيادة العليا والرتب الإشرافية" }
+    ];
 
-        // تهيئة Firebase أو Fallback للذاكرة المؤقتة
-        async function initApp() {
-            try {
-                if (typeof __firebase_config !== 'undefined') {
-                    const firebaseConfig = JSON.parse(__firebase_config);
-                    const app = initializeApp(firebaseConfig);
-                    db = getFirestore(app);
-                    auth = getAuth(app);
+    const MISSIONS = [
+      { id: "m1", title: "حضور تدريب ميداني", desc: "الالتزام بتدريب اللياقة والتكتيك اليومي", points: 50 },
+      { id: "m2", title: "دورية حراسة القاعدة", desc: "تأمين بوابات القاعدة لمدة 30 دقيقة", points: 40 },
+      { id: "m3", title: "دعوة مجند جديد", desc: "استقطاب عضو جديد لينضم إلى صفوف الجيش", points: 100 },
+      { id: "m4", title: "المشاركة في عملية قتالية", desc: "تنفيذ مهمة رسمية مع الفريق الميداني", points: 80 }
+    ];
 
-                    if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
-                        await signInWithCustomToken(auth, __initial_auth_token);
-                    } else {
-                        await signInAnonymously(auth);
-                    }
-                    useFirestore = true;
-                    await seedAndListenFirestore();
-                } else {
-                    // وضع المعاينة المحلية السريع إذا لم تتوفر إعدادات السحابة
-                    members = JSON.parse(JSON.stringify(INITIAL_MEMBERS));
-                    logs = [
-                        { id: 'l1', memberName: 'الجنرال صقر', action: 'تأسيس القيادة العليا لـ Valor (رتبة 20)', type: 'admin', by: 'النظام', timestamp: new Date().toLocaleString('ar-EG') },
-                        { id: 'l2', memberName: 'خالد الشمري', action: 'ترقية تلقائية من مستجد (0) إلى جندي (1)', type: 'auto', by: 'نظام النقاط التلقائي', timestamp: new Date().toLocaleString('ar-EG') }
-                    ];
+    // رموز الشخصيات والشارات العسكرية SVG حسب الرتبة
+    function getMilitaryBadgeSVG(rankId) {
+      if (rankId >= 15) {
+        return `<svg viewBox="0 0 64 64" class="w-full h-full drop-shadow">
+          <circle cx="32" cy="32" r="30" fill="#1c1917" stroke="#eab308" stroke-width="3"/>
+          <path d="M18 42L32 14L46 42L32 35Z" fill="#eab308"/>
+          <text x="32" y="53" text-anchor="middle" fill="#fde047" font-size="11" font-weight="bold">R${rankId}</text>
+        </svg>`;
+      } else if (rankId >= 9) {
+        return `<svg viewBox="0 0 64 64" class="w-full h-full">
+          <circle cx="32" cy="32" r="30" fill="#0f172a" stroke="#38bdf8" stroke-width="3"/>
+          <polygon points="32,14 37,27 51,27 40,35 44,48 32,40 20,48 24,35 13,27 27,27" fill="#38bdf8"/>
+        </svg>`;
+      } else if (rankId >= 4) {
+        return `<svg viewBox="0 0 64 64" class="w-full h-full">
+          <circle cx="32" cy="32" r="30" fill="#111827" stroke="#10b981" stroke-width="3"/>
+          <path d="M16 34L32 20L48 34M16 44L32 30L48 44" fill="none" stroke="#10b981" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>`;
+      }
+      return `<svg viewBox="0 0 64 64" class="w-full h-full">
+        <circle cx="32" cy="32" r="30" fill="#1f2937" stroke="#9ca3af" stroke-width="3"/>
+        <path d="M18 36C18 22 46 22 46 36Z" fill="#6b7280"/>
+        <rect x="14" y="36" width="36" height="5" rx="2" fill="#9ca3af"/>
+      </svg>`;
+    }
+
+    function showToast(msg, type = 'info') {
+      const el = document.createElement('div');
+      const color = type === 'success' ? 'bg-emerald-600' : type === 'error' ? 'bg-red-600' : 'bg-blue-600';
+      el.className = `${color} text-white text-sm font-bold px-4 py-3 rounded-xl shadow-lg`;
+      el.textContent = msg;
+      document.getElementById('toast-container').appendChild(el);
+      setTimeout(() => el.remove(), 3500);
+    }
+
+    let db, auth;
+    const appId = 'valor-army-rp';
+    let members = [], logs = [], currentUser = null;
+    let unsubUser = null;
+    let isFirstLoginView = true;
+
+    async function initApp() {
+      try {
+        const app = initializeApp(firebaseConfig);
+        db = getFirestore(app);
+        auth = getAuth(app);
+
+        onAuthStateChanged(auth, (user) => {
+          if (unsubUser) {
+            unsubUser();
+            unsubUser = null;
+          }
+
+          if (user) {
+            isFirstLoginView = true;
+            unsubUser = onSnapshot(
+              doc(db, 'artifacts', appId, 'public', 'data', 'valor_members', user.uid),
+              (docSnap) => {
+                if (docSnap.exists()) {
+                  currentUser = docSnap.data();
+                  document.getElementById('auth-view').classList.add('hidden');
+                  document.getElementById('app-view').classList.remove('hidden');
+                  if (isFirstLoginView) {
+                    navigate('dashboard');
+                    isFirstLoginView = false;
+                  }
+                  refreshUI();
                 }
-            } catch (err) {
-                console.warn("تم التبديل للوضع المحلي:", err);
-                members = JSON.parse(JSON.stringify(INITIAL_MEMBERS));
-                logs = [];
-            }
-
-            populateRankSelect();
-            renderHierarchy();
-            renderMissions();
-            document.getElementById('loading-screen').classList.add('hidden');
-            document.getElementById('auth-view').classList.remove('hidden');
-            lucide.createIcons();
-        }
-
-        async function seedAndListenFirestore() {
-            const membersRef = collection(db, 'artifacts', appId, 'public', 'data', 'valor_members');
-            const logsRef = collection(db, 'artifacts', appId, 'public', 'data', 'valor_logs');
-
-            const snap = await getDocs(membersRef);
-            if (snap.empty) {
-                for (const m of INITIAL_MEMBERS) {
-                    await setDoc(doc(membersRef, m.id), m);
-                }
-                await addDoc(logsRef, {
-                    memberName: 'الجنرال صقر',
-                    action: 'تأسيس القيادة العليا لجيش Valor (رتبة 20)',
-                    type: 'admin',
-                    by: 'النظام',
-                    createdAt: Date.now(),
-                    timestamp: new Date().toLocaleString('ar-EG')
-                });
-            }
-
-            onSnapshot(membersRef, (snapshot) => {
-                members = snapshot.docs.map(d => ({ id: d.id, ...d.data() }));
-                if (currentUser) {
-                    const updated = members.find(m => m.id === currentUser.id);
-                    if (updated) currentUser = updated;
-                    refreshUI();
-                }
-            }, (err) => console.error(err));
-
-            onSnapshot(logsRef, (snapshot) => {
-                logs = snapshot.docs.map(d => ({ id: d.id, ...d.data() }))
-                    .sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
-                if (currentUser) {
-                    renderLogs();
-                    renderDashboard();
-                }
-            }, (err) => console.error(err));
-        }
-
-        // إضافة سجل ترقية/حدث
-        async function addLogEntry(memberName, action, type, by) {
-            const entry = {
-                memberName,
-                action,
-                type,
-                by,
-                createdAt: Date.now(),
-                timestamp: new Date().toLocaleString('ar-EG')
-            };
-            if (useFirestore && db) {
-                await addDoc(collection(db, 'artifacts', appId, 'public', 'data', 'valor_logs'), entry);
-            } else {
-                logs.unshift({ id: 'l_' + Date.now(), ...entry });
-                renderLogs();
-                renderDashboard();
-            }
-        }
-
-        // حفظ/تحديث عضو
-        async function saveMember(member) {
-            if (useFirestore && db) {
-                await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'valor_members', member.id), member);
-            } else {
-                const idx = members.findIndex(m => m.id === member.id);
-                if (idx >= 0) members[idx] = member;
-                else members.push(member);
-                if (currentUser && currentUser.id === member.id) currentUser = member;
-                refreshUI();
-            }
-        }
-
-        // ==========================================
-        // تسجيل الدخول والتسجيل
-        // ==========================================
-        window.switchAuthTab = function(tab) {
-            const loginForm = document.getElementById('login-form');
-            const regForm = document.getElementById('register-form');
-            const tabLogin = document.getElementById('tab-login');
-            const tabReg = document.getElementById('tab-register');
-
-            if (tab === 'login') {
-                loginForm.classList.remove('hidden');
-                regForm.classList.add('hidden');
-                tabLogin.className = 'flex-1 py-2.5 text-sm font-bold rounded-lg transition-all bg-tactical-gold text-black shadow';
-                tabReg.className = 'flex-1 py-2.5 text-sm font-bold rounded-lg transition-all text-gray-400 hover:text-white';
-            } else {
-                loginForm.classList.add('hidden');
-                regForm.classList.remove('hidden');
-                tabReg.className = 'flex-1 py-2.5 text-sm font-bold rounded-lg transition-all bg-tactical-olive text-white shadow';
-                tabLogin.className = 'flex-1 py-2.5 text-sm font-bold rounded-lg transition-all text-gray-400 hover:text-white';
-            }
-        };
-
-        window.handleLogin = function(e) {
-            e.preventDefault();
-            const identifier = document.getElementById('login-identifier').value.trim().toLowerCase();
-            const password = document.getElementById('login-password').value;
-
-            const user = members.find(m => 
-                (m.username.toLowerCase() === identifier || m.gameId.toLowerCase() === identifier) &&
-                m.password === password
+              }
             );
-
-            if (!user) {
-                showToast('بيانات الدخول غير صحيحة! يرجى التأكد من اسم المستخدم وكلمة المرور.', 'error');
-                return;
-            }
-            enterApp(user);
-        };
-
-        window.handleRegister = async function(e) {
-            e.preventDefault();
-            const name = document.getElementById('reg-name').value.trim();
-            const username = document.getElementById('reg-username').value.trim().toLowerCase();
-            const gameId = document.getElementById('reg-id').value.trim();
-            const password = document.getElementById('reg-password').value;
-
-            if (members.some(m => m.username.toLowerCase() === username)) {
-                showToast('اسم المستخدم مسجل مسبقاً!', 'error');
-                return;
-            }
-
-            const newUser = {
-                id: 'u_' + Date.now(),
-                name,
-                username,
-                gameId: gameId.startsWith('#') ? gameId : '#' + gameId,
-                password,
-                rank: 0, // يبدأ مستجد تلقائياً
-                points: 0
-            };
-
-            await saveMember(newUser);
-            await addLogEntry(newUser.name, 'تجنيد جديد في صفوف الجيش برتبة مستجد (0)', 'auto', 'نظام التجنيد');
-            showToast(`أهلاً بك يا ${newUser.name}! تم تجنيدك برتبة (0) مستجد.`, 'success');
-            enterApp(newUser);
-        };
-
-        function enterApp(user) {
-            currentUser = user;
-            document.getElementById('auth-view').classList.add('hidden');
-            document.getElementById('app-view').classList.remove('hidden');
-            navigate('dashboard');
-            refreshUI();
-            showToast(`تم تسجيل الدخول بنجاح — ${getRankInfo(user.rank).title}`, 'gold');
-        }
-
-        window.handleLogout = function() {
+          } else {
             currentUser = null;
             document.getElementById('app-view').classList.add('hidden');
             document.getElementById('auth-view').classList.remove('hidden');
-        };
+          }
+          document.getElementById('loading-screen').classList.add('hidden');
+        });
 
-        // ==========================================
-        // التنقل بين الصفحات
-        // ==========================================
-        window.navigate = function(pageId) {
-            document.querySelectorAll('.page-section').forEach(s => s.classList.add('hidden'));
-            const target = document.getElementById('page-' + pageId);
-            if (target) target.classList.remove('hidden');
+        onSnapshot(collection(db, 'artifacts', appId, 'public', 'data', 'valor_members'), (snap) => {
+          members = snap.docs.map(d => d.data()).sort((a, b) => b.rank - a.rank);
+          renderCommandPanel();
+          renderDashboard();
+        });
 
-            document.querySelectorAll('.nav-btn').forEach(btn => {
-                if (btn.dataset.page === pageId) {
-                    btn.className = 'nav-btn w-full flex items-center justify-between px-4 py-3 rounded-xl text-sm font-bold transition text-right bg-tactical-gold/15 text-tactical-gold border border-tactical-gold/40';
-                } else {
-                    btn.className = 'nav-btn w-full flex items-center justify-between px-4 py-3 rounded-xl text-sm font-bold transition text-right text-gray-400 hover:text-white hover:bg-gray-800/70';
-                }
-            });
+        onSnapshot(collection(db, 'artifacts', appId, 'public', 'data', 'valor_logs'), (snap) => {
+          logs = snap.docs.map(d => d.data()).sort((a, b) => b.createdAt - a.createdAt);
+          renderLogs();
+          renderDashboard();
+        });
 
-            // إغلاق قائمة الموبايل
-            const nav = document.getElementById('sidebar-nav');
-            if (window.innerWidth < 1024) nav.classList.add('hidden');
-            refreshUI();
-        };
+        renderRanks();
+        renderMissions();
+      } catch (err) {
+        console.error(err);
+        document.getElementById('loading-screen').classList.add('hidden');
+        showToast('تأكد من إضافة firebaseConfig الصحيح في الكود.', 'error');
+      }
+    }
 
-        window.toggleMobileMenu = function() {
-            document.getElementById('sidebar-nav').classList.toggle('hidden');
-        };
+    window.switchAuthTab = (tab) => {
+      const isLogin = tab === 'login';
+      document.getElementById('login-form').classList.toggle('hidden', !isLogin);
+      document.getElementById('register-form').classList.toggle('hidden', isLogin);
+      document.getElementById('tab-login').className = isLogin
+        ? 'py-2 rounded-lg font-bold text-sm bg-yellow-500 text-black transition'
+        : 'py-2 rounded-lg font-bold text-sm text-gray-400 hover:text-white transition';
+      document.getElementById('tab-register').className = !isLogin
+        ? 'py-2 rounded-lg font-bold text-sm bg-emerald-600 text-white transition'
+        : 'py-2 rounded-lg font-bold text-sm text-gray-400 hover:text-white transition';
+    };
 
-        // تحديث جميع عناصر الواجهة
-        function refreshUI() {
-            if (!currentUser) return;
-            const rInfo = getRankInfo(currentUser.rank);
+    window.handleRegister = async (e) => {
+      e.preventDefault();
+      const name = document.getElementById('reg-name').value.trim();
+      const username = document.getElementById('reg-username').value.trim().toLowerCase();
+      const gameId = document.getElementById('reg-id').value.trim();
+      const password = document.getElementById('reg-password').value;
 
-            // الشريط الجانبي
-            document.getElementById('sidebar-avatar').innerHTML = getMilitaryBadgeSVG(currentUser.rank, "w-11 h-11");
-            document.getElementById('sidebar-name').textContent = currentUser.name;
-            document.getElementById('sidebar-rank').textContent = `رتبة (${currentUser.rank}) — ${rInfo.title}`;
+      try {
+        const cred = await createUserWithEmailAndPassword(auth, `${username}@valor.com`, password);
+        const newUser = { id: cred.user.uid, name, username, gameId, rank: 0, points: 0 };
+        await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'valor_members', cred.user.uid), newUser);
+        await addDoc(collection(db, 'artifacts', appId, 'public', 'data', 'valor_logs'), {
+          memberName: name, action: 'تجنيد جديد برتبة مستجد (0)', by: 'نظام التجنيد', createdAt: Date.now(), timestamp: new Date().toLocaleString('ar-EG')
+        });
+        showToast(`أهلاً بك يا ${name}! تم تجنيدك بنجاح.`, 'success');
+      } catch (err) {
+        showToast('خطأ بالتسجيل: ' + err.message, 'error');
+      }
+    };
 
-            renderDashboard();
-            renderMissionStatus();
-            renderCommandPanel();
-            renderLogs();
-            lucide.createIcons();
+    window.handleLogin = async (e) => {
+      e.preventDefault();
+      const ident = document.getElementById('login-identifier').value.trim().toLowerCase();
+      const pass = document.getElementById('login-password').value;
+      try {
+        await signInWithEmailAndPassword(auth, `${ident}@valor.com`, pass);
+      } catch {
+        showToast('بيانات الدخول غير صحيحة!', 'error');
+      }
+    };
+
+    window.handleLogout = () => signOut(auth);
+
+    window.navigate = (section) => {
+      document.querySelectorAll('.view-section').forEach(s => s.classList.add('hidden'));
+      document.getElementById(`view-${section}`)?.classList.remove('hidden');
+      document.querySelectorAll('.nav-btn').forEach(btn => {
+        btn.classList.toggle('bg-gray-800', btn.dataset.nav === section);
+      });
+    };
+
+    function refreshUI() {
+      if (!currentUser) return;
+      const rankObj = RANKS.find(r => r.id === Number(currentUser.rank)) || RANKS[0];
+      document.getElementById('sidebar-name').textContent = currentUser.name;
+      document.getElementById('sidebar-rank').textContent = `رتبة (${rankObj.id}) — ${rankObj.title}`;
+      document.getElementById('sidebar-id').textContent = `ID: ${currentUser.gameId}`;
+      document.getElementById('sidebar-avatar').innerHTML = getMilitaryBadgeSVG(rankObj.id);
+      document.getElementById('dash-avatar').innerHTML = getMilitaryBadgeSVG(rankObj.id);
+      document.getElementById('dash-rank').textContent = `(${rankObj.id}) ${rankObj.title}`;
+      document.getElementById('dash-points').textContent = currentUser.points || 0;
+      document.getElementById('nav-command-btn').classList.toggle('hidden', Number(currentUser.rank) < 19);
+      renderDashboard();
+      renderCommandPanel();
+    }
+
+    function renderDashboard() {
+      document.getElementById('dash-total-members').textContent = members.length;
+      if (currentUser) {
+        const pts = Number(currentUser.points || 0);
+        const r = Number(currentUser.rank || 0);
+        const nextRank = RANKS.find(x => x.id === r + 1 && x.reqPoints);
+        if (r < 3 && nextRank) {
+          const pct = Math.min(100, Math.round((pts / nextRank.reqPoints) * 100));
+          document.getElementById('promo-bar').style.width = `${pct}%`;
+          document.getElementById('promo-label').textContent = `${pts} / ${nextRank.reqPoints} نقطة`;
+        } else {
+          document.getElementById('promo-bar').style.width = '100%';
+          document.getElementById('promo-label').textContent = r >= 3 ? 'الترقية القادمة بقرار القيادة (19/20)' : 'مكتمل';
         }
+      }
+      document.getElementById('dash-recent-logs').innerHTML = logs.slice(0, 5).map(l => `
+        <div class="flex justify-between items-center bg-[#0b0f14] p-3 rounded-xl border border-gray-800">
+          <span><strong class="text-yellow-400">${l.memberName}</strong> — ${l.action}</span>
+          <span class="text-xs text-gray-500">${l.timestamp}</span>
+        </div>
+      `).join('') || '<p class="text-gray-500">لا توجد سجلات بعد.</p>';
+    }
 
-        // تحديث لوحة القيادة
-        function renderDashboard() {
-            if (!currentUser) return;
-            const rInfo = getRankInfo(currentUser.rank);
-
-            document.getElementById('dash-avatar').innerHTML = getMilitaryBadgeSVG(currentUser.rank, "w-16 h-16 sm:w-20 sm:h-20");
-            document.getElementById('dash-name').textContent = currentUser.name;
-            document.getElementById('dash-rank-title').textContent = `رتبة (${currentUser.rank}) — ${rInfo.title}`;
-            document.getElementById('dash-handle').textContent = currentUser.gameId;
-            document.getElementById('dash-points').textContent = currentUser.points;
-            document.getElementById('dash-rank-num').textContent = currentUser.rank;
-
-            // شريط التقدم للرتب 0-3
-            const pBar = document.getElementById('dash-progress-bar');
-            const pText = document.getElementById('dash-progress-text');
-            const pLabel = document.getElementById('dash-progress-label');
-
-            if (currentUser.rank < 3) {
-                const nextRank = currentUser.rank + 1;
-                const req = AUTO_PROMOTE_THRESHOLDS[nextRank];
-                const pct = Math.min(100, Math.round((currentUser.points / req) * 100));
-                pLabel.textContent = `التقدم التلقائي نحو رتبة (${nextRank}) ${getRankInfo(nextRank).title}`;
-                pText.textContent = `${currentUser.points} / ${req} نقطة (${pct}%)`;
-                pBar.style.width = `${pct}%`;
-            } else {
-                pLabel.textContent = `لقد تجاوزت مرحلة الترقية التلقائية (0-3)`;
-                pText.textContent = `الترقية القادمة حصراً عبر رتبة (20) و (19)`;
-                pBar.style.width = `100%`;
-            }
-
-            // الإحصائيات
-            document.getElementById('stat-total').textContent = members.length;
-            document.getElementById('stat-high-command').textContent = members.filter(m => m.rank >= 15).length;
-            document.getElementById('stat-candidates').textContent = members.filter(m => m.rank === 14).length;
-            document.getElementById('stat-logs').textContent = logs.length;
-
-            // أحدث السجلات
-            const recentEl = document.getElementById('dash-recent-logs');
-            const recent = logs.slice(0, 4);
-            if (recent.length === 0) {
-                recentEl.innerHTML = `<p class="text-sm text-gray-500 text-center py-4">لا توجد سجلات بعد.</p>`;
-            } else {
-                recentEl.innerHTML = recent.map(l => `
-                    <div class="p-3 rounded-xl bg-gray-900/70 border border-gray-800 flex items-center justify-between gap-3">
-                        <div class="flex items-center gap-3">
-                            <div class="w-8 h-8 rounded-lg flex items-center justify-center ${l.type === 'auto' ? 'bg-lime-500/20 text-lime-400' : 'bg-tactical-gold/20 text-tactical-gold'}">
-                                <i data-lucide="${l.type === 'auto' ? 'zap' : 'crown'}" class="w-4 h-4"></i>
-                            </div>
-                            <div>
-                                <p class="text-sm font-bold text-white">${l.memberName}</p>
-                                <p class="text-xs text-gray-400">${l.action}</p>
-                            </div>
-                        </div>
-                        <span class="text-[11px] text-gray-500 shrink-0">${l.timestamp}</span>
-                    </div>
-                `).join('');
-            }
-        }
-
-        // رسم الهيكل التنظيمي
-        function renderHierarchy() {
-            const cardHTML = (r) => `
-                <div class="p-3.5 rounded-xl border ${r.color} flex items-center gap-3 transition hover:scale-[1.01]">
-                    ${getMilitaryBadgeSVG(r.level, "w-12 h-12")}
-                    <div class="flex-1 min-w-0">
-                        <p class="font-bold text-sm truncate">${r.title}</p>
-                        <p class="text-[11px] opacity-80">
-                            ${r.level <= 3 ? (r.level === 0 ? 'رتبة البداية للمجندين' : `ترقية تلقائية عند ${r.reqPoints} نقطة`) : r.level >= 15 ? 'قيادة عليا وإشرافية' : 'ترقية إدارية (رتبة 20 و 19)'}
-                        </p>
-                    </div>
+    function renderRanks() {
+      const groups = ["القيادة العليا والرتب الإشرافية", "الضباط الميدانيون", "صف الضباط", "الأفراد والمجندون"];
+      document.getElementById('ranks-container').innerHTML = groups.map(g => {
+        const list = RANKS.filter(r => r.group === g).sort((a, b) => b.id - a.id);
+        return `
+          <div class="military-card rounded-2xl p-5">
+            <h3 class="text-yellow-400 font-black mb-4">${g}</h3>
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+              ${list.map(r => `
+                <div class="flex items-center gap-3 bg-[#0b0f14] p-3 rounded-xl border border-gray-800">
+                  <div class="w-10 h-10 flex-shrink-0">${getMilitaryBadgeSVG(r.id)}</div>
+                  <div>
+                    <p class="font-bold text-sm text-white">${r.title}</p>
+                    <p class="text-xs text-gray-400">رتبة (${r.id})${r.reqPoints ? ` • ${r.reqPoints} نقطة` : ''}</p>
+                  </div>
                 </div>
-            `;
+              `).join('')}
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
 
-            document.getElementById('hierarchy-high').innerHTML = RANKS.filter(r => r.category === 'high').map(cardHTML).join('');
-            document.getElementById('hierarchy-officers').innerHTML = RANKS.filter(r => r.category === 'officers').map(cardHTML).join('');
-            document.getElementById('hierarchy-nco').innerHTML = RANKS.filter(r => r.category === 'nco').map(cardHTML).join('');
-            document.getElementById('hierarchy-enlisted').innerHTML = RANKS.filter(r => r.category === 'enlisted').map(cardHTML).join('');
-        }
+    function renderMissions() {
+      document.getElementById('missions-grid').innerHTML = MISSIONS.map(m => `
+        <div class="military-card rounded-2xl p-5 flex flex-col justify-between gap-4">
+          <div>
+            <h3 class="font-bold text-white">${m.title}</h3>
+            <p class="text-xs text-gray-400 mt-1">${m.desc}</p>
+          </div>
+          <div class="flex justify-between items-center">
+            <span class="text-emerald-400 font-black text-sm">+${m.points} نقطة</span>
+            <button onclick="completeMission('${m.id}')" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold transition">إنجاز المهمة</button>
+          </div>
+        </div>
+      `).join('');
+    }
 
-        // رسم المهام والترقية التلقائية
-        function renderMissions() {
-            const grid = document.getElementById('missions-grid');
-            grid.innerHTML = MISSIONS.map(m => `
-                <div class="tactical-card rounded-2xl p-5 flex flex-col justify-between gap-4 border border-gray-800 hover:border-lime-500/40 transition">
-                    <div class="flex items-start gap-3">
-                        <div class="w-12 h-12 rounded-xl bg-tactical-olive/20 border border-tactical-olive/40 flex items-center justify-center text-lime-400 shrink-0">
-                            <i data-lucide="${m.icon}" class="w-6 h-6"></i>
-                        </div>
-                        <div>
-                            <h4 class="font-bold text-base text-white">${m.title}</h4>
-                            <p class="text-xs text-gray-400 mt-1">${m.desc}</p>
-                        </div>
-                    </div>
-                    <div class="flex items-center justify-between pt-3 border-t border-gray-800">
-                        <span class="text-sm font-black text-lime-400">+${m.points} نقطة</span>
-                        <button onclick="completeMission('${m.id}')" class="px-4 py-2 rounded-xl bg-tactical-olive hover:bg-lime-600 text-white text-xs font-bold transition shadow">
-                            تسجيل إكمال المهمة
-                        </button>
-                    </div>
+    window.completeMission = async (missionId) => {
+      if (!currentUser) return;
+      const m = MISSIONS.find(x => x.id === missionId);
+      const newPoints = Number(currentUser.points || 0) + m.points;
+      let newRank = Number(currentUser.rank || 0);
+
+      // ترقية تلقائية فقط للرتب 0-3
+      if (newRank < 3) {
+        if (newPoints >= 500) newRank = 3;
+        else if (newPoints >= 250) newRank = 2;
+        else if (newPoints >= 100) newRank = 1;
+      }
+
+      const promoted = newRank > Number(currentUser.rank);
+      await updateDoc(doc(db, 'artifacts', appId, 'public', 'data', 'valor_members', currentUser.id), {
+        points: newPoints,
+        rank: newRank
+      });
+
+      if (promoted) {
+        const rObj = RANKS.find(r => r.id === newRank);
+        await addDoc(collection(db, 'artifacts', appId, 'public', 'data', 'valor_logs'), {
+          memberName: currentUser.name, action: `ترقية تلقائية إلى ${rObj.title} (${newRank})`, by: 'نظام النقاط التلقائي', createdAt: Date.now(), timestamp: new Date().toLocaleString('ar-EG')
+        });
+        showToast(`مبروك! تمت ترقيتك تلقائياً إلى رتبة (${newRank}) ${rObj.title}`, 'success');
+      } else {
+        showToast(`تمت إضافة ${m.points} نقطة بنجاح`, 'success');
+      }
+    };
+
+    function renderCommandPanel() {
+      const tbody = document.getElementById('command-table-body');
+      if (!tbody) return;
+      const canManage = currentUser && Number(currentUser.rank) >= 19;
+      tbody.innerHTML = members.map(m => {
+        const rObj = RANKS.find(r => r.id === Number(m.rank)) || RANKS[0];
+        return `
+          <tr>
+            <td class="p-4 flex items-center gap-2">
+              <div class="w-8 h-8">${getMilitaryBadgeSVG(m.rank)}</div>
+              <div>
+                <p class="font-bold text-white">${m.name}</p>
+                <p class="text-xs text-gray-500">ID: ${m.gameId}</p>
+              </div>
+            </td>
+            <td class="p-4 text-yellow-400 font-bold">(${rObj.id}) ${rObj.title}</td>
+            <td class="p-4 font-bold text-emerald-400">${m.points || 0}</td>
+            <td class="p-4">
+              ${canManage ? `
+                <div class="flex flex-wrap items-center gap-2">
+                  <select id="sel-${m.id}" class="bg-[#0b0f14] border border-gray-700 rounded-lg px-2 py-1 text-xs">
+                    ${RANKS.map(r => `<option value="${r.id}" ${r.id === Number(m.rank) ? 'selected' : ''}>(${r.id}) ${r.title}</option>`).join('')}
+                  </select>
+                  <button onclick="updateMemberRank('${m.id}', '${m.name}')" class="px-2.5 py-1 bg-yellow-500 text-black rounded-lg text-xs font-bold">حفظ</button>
+                  <button onclick="removeMember('${m.id}', '${m.name}')" class="px-2.5 py-1 bg-red-600/20 text-red-400 hover:bg-red-600 hover:text-white rounded-lg text-xs font-bold">طرد</button>
                 </div>
-            `).join('');
-        }
+              ` : '<span class="text-xs text-gray-500">صلاحية مقيدة</span>'}
+            </td>
+          </tr>
+        `;
+      }).join('');
+    }
 
-        function renderMissionStatus() {
-            if (!currentUser) return;
-            document.getElementById('mission-rank-text').textContent = `رتبة (${currentUser.rank}) — ${getRankInfo(currentUser.rank).title}`;
-            document.getElementById('mission-points-text').textContent = `${currentUser.points} نقطة`;
-            const note = document.getElementById('mission-auto-note');
-            if (currentUser.rank < 3) {
-                const next = currentUser.rank + 1;
-                const rem = Math.max(0, AUTO_PROMOTE_THRESHOLDS[next] - currentUser.points);
-                note.innerHTML = `متبقي لك <strong class="text-lime-400">${rem} نقطة</strong> للترقية التلقائية إلى رتبة <strong>(${next}) ${getRankInfo(next).title}</strong>.`;
-            } else {
-                note.innerHTML = `أنت الآن فوق رتبة (3). جميع المهام تضيف نقاطاً إلى ملفك العسكري، والترقية القادمة تتم <strong>حصراً بقرار من رتبة (20) أو (19)</strong>.`;
-            }
-        }
+    window.updateMemberRank = async (id, name) => {
+      if (!currentUser || Number(currentUser.rank) < 19) return;
+      const newRank = Number(document.getElementById(`sel-${id}`).value);
+      const rObj = RANKS.find(r => r.id === newRank);
+      await updateDoc(doc(db, 'artifacts', appId, 'public', 'data', 'valor_members', id), { rank: newRank });
+      await addDoc(collection(db, 'artifacts', appId, 'public', 'data', 'valor_logs'), {
+        memberName: name, action: `تعديل الرتبة إلى ${rObj.title} (${newRank})`, by: currentUser.name, createdAt: Date.now(), timestamp: new Date().toLocaleString('ar-EG')
+      });
+      showToast(`تم تحديث رتبة ${name} بنجاح`, 'success');
+    };
 
-        // إكمال مهمة وتطبيق الترقية التلقائية (0-3)
-        window.completeMission = async function(missionId) {
-            if (!currentUser) return;
-            const mission = MISSIONS.find(m => m.id === missionId);
-            if (!mission) return;
+    window.removeMember = async (id, name) => {
+      if (!currentUser || Number(currentUser.rank) < 19) return;
+      if (!confirm(`هل أنت متأكد من طرد ${name}؟`)) return;
+      await deleteDoc(doc(db, 'artifacts', appId, 'public', 'data', 'valor_members', id));
+      await addDoc(collection(db, 'artifacts', appId, 'public', 'data', 'valor_logs'), {
+        memberName: name, action: 'طرد من الفصيل', by: currentUser.name, createdAt: Date.now(), timestamp: new Date().toLocaleString('ar-EG')
+      });
+      showToast(`تم طرد ${name}`, 'info');
+    };
 
-            const updated = { ...currentUser, points: Number(currentUser.points) + mission.points };
-            let promoted = false;
-            let oldRank = updated.rank;
+    function renderLogs() {
+      document.getElementById('logs-list').innerHTML = logs.map(l => `
+        <div class="flex flex-wrap justify-between items-center gap-2 bg-[#0b0f14] p-3 rounded-xl border border-gray-800 text-sm">
+          <div>
+            <span class="font-bold text-yellow-400">${l.memberName}</span>
+            <span class="text-gray-300"> — ${l.action}</span>
+            <span class="text-xs text-gray-500"> (بواسطة: ${l.by})</span>
+          </div>
+          <span class="text-xs text-gray-500">${l.timestamp}</span>
+        </div>
+      `).join('') || '<p class="text-gray-500 text-sm">لا توجد سجلات حتى الآن.</p>';
+    }
 
-            // فحص الترقية التلقائية للرتب 0 -> 1 -> 2 -> 3 فقط
-            while (updated.rank < 3 && updated.points >= AUTO_PROMOTE_THRESHOLDS[updated.rank + 1]) {
-                updated.rank += 1;
-                promoted = true;
-            }
-
-            await saveMember(updated);
-            currentUser = updated;
-
-            if (promoted) {
-                const newRankTitle = getRankInfo(updated.rank).title;
-                await addLogEntry(
-                    updated.name,
-                    `ترقية تلقائية من رتبة (${oldRank}) إلى رتبة (${updated.rank}) ${newRankTitle} بعد بلوغ ${updated.points} نقطة`,
-                    'auto',
-                    'نظام النقاط التلقائي'
-                );
-                showToast(`🎉 تهانينا! تمت ترقيتك تلقائياً إلى رتبة (${updated.rank}) ${newRankTitle}!`, 'gold');
-            } else {
-                showToast(`تم تسجيل المهمة بنجاح! حصلت على +${mission.points} نقطة.`, 'success');
-            }
-        };
-
-        // لوحة القيادة العليا (20 و 19)
-        function renderCommandPanel() {
-            const locked = document.getElementById('command-locked-banner');
-            const content = document.getElementById('command-content');
-            const addBtn = document.getElementById('btn-open-add-member');
-
-            if (canManage(currentUser)) {
-                locked.classList.add('hidden');
-                content.classList.remove('hidden');
-                addBtn.classList.remove('hidden');
-                renderMembersTable();
-            } else {
-                locked.classList.remove('hidden');
-                content.classList.add('hidden');
-                addBtn.classList.add('hidden');
-            }
-        }
-
-        window.renderMembersTable = function() {
-            const search = (document.getElementById('cmd-search')?.value || '').trim().toLowerCase();
-            const filter = document.getElementById('cmd-filter')?.value || 'all';
-            const tbody = document.getElementById('members-table-body');
-
-            const filtered = members
-                .filter(m => {
-                    const rInfo = getRankInfo(m.rank);
-                    const matchesFilter = filter === 'all' || rInfo.category === filter;
-                    const matchesSearch = !search || m.name.toLowerCase().includes(search) || m.gameId.toLowerCase().includes(search) || m.username.toLowerCase().includes(search);
-                    return matchesFilter && matchesSearch;
-                })
-                .sort((a, b) => b.rank - a.rank);
-
-            tbody.innerHTML = filtered.map(m => {
-                const rInfo = getRankInfo(m.rank);
-                return `
-                    <tr class="hover:bg-gray-800/40 transition">
-                        <td class="p-4">
-                            <div class="flex items-center gap-3">
-                                ${getMilitaryBadgeSVG(m.rank, "w-11 h-11")}
-                                <div>
-                                    <p class="font-bold text-white">${m.name}</p>
-                                    <p class="text-xs text-gray-400 font-mono">${m.gameId} • @${m.username}</p>
-                                </div>
-                            </div>
-                        </td>
-                        <td class="p-4">
-                            <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-bold border ${rInfo.color}">
-                                <span>(${m.rank})</span>
-                                <span>${rInfo.title}</span>
-                            </span>
-                        </td>
-                        <td class="p-4 text-center font-black text-tactical-gold">${m.points}</td>
-                        <td class="p-4">
-                            <div class="flex items-center justify-center gap-1.5 flex-wrap">
-                                <button onclick="adminAction('${m.id}', 'promote')" title="ترقية" class="px-2.5 py-1.5 rounded-lg bg-lime-500/15 hover:bg-lime-500/30 border border-lime-500/30 text-lime-400 text-xs font-bold">ترقية ▲</button>
-                                <button onclick="adminAction('${m.id}', 'demote')" title="تنزيل رتبة" class="px-2.5 py-1.5 rounded-lg bg-amber-500/15 hover:bg-amber-500/30 border border-amber-500/30 text-amber-400 text-xs font-bold">تنزيل ▼</button>
-                                <button onclick="adminAction('${m.id}', 'points_add')" title="إضافة 50 نقطة" class="px-2.5 py-1.5 rounded-lg bg-blue-500/15 hover:bg-blue-500/30 border border-blue-500/30 text-blue-400 text-xs font-bold">+50 نقطة</button>
-                                <button onclick="adminAction('${m.id}', 'kick')" title="طرد" class="px-2.5 py-1.5 rounded-lg bg-red-500/15 hover:bg-red-500/30 border border-red-500/30 text-red-400 text-xs font-bold">طرد</button>
-                            </div>
-                        </td>
-                    </tr>
-                `;
-            }).join('');
-        };
-
-        window.adminAction = async function(memberId, action) {
-            if (!canManage(currentUser)) {
-                showToast('غير مصرح لك! هذه الصلاحية محصورة لرتبة 20 و 19 فقط.', 'error');
-                return;
-            }
-            const m = members.find(x => x.id === memberId);
-            if (!m) return;
-
-            if (action === 'promote') {
-                if (m.rank >= 20) return showToast('العضو في أعلى رتبة بالفعل (20).', 'info');
-                const oldRank = m.rank;
-                const updated = { ...m, rank: m.rank + 1 };
-                await saveMember(updated);
-                await addLogEntry(m.name, `ترقية إدارية من (${oldRank}) إلى (${updated.rank}) ${getRankInfo(updated.rank).title}`, 'admin', `${currentUser.name} (رتبة ${currentUser.rank})`);
-                showToast(`تمت ترقية ${m.name} إلى رتبة (${updated.rank})`, 'gold');
-            } else if (action === 'demote') {
-                if (m.rank <= 0) return showToast('العضو في أدنى رتبة بالفعل (0).', 'info');
-                const oldRank = m.rank;
-                const updated = { ...m, rank: m.rank - 1 };
-                await saveMember(updated);
-                await addLogEntry(m.name, `تنزيل رتبة إداري من (${oldRank}) إلى (${updated.rank}) ${getRankInfo(updated.rank).title}`, 'admin', `${currentUser.name} (رتبة ${currentUser.rank})`);
-                showToast(`تم تنزيل رتبة ${m.name} إلى (${updated.rank})`, 'info');
-            } else if (action === 'points_add') {
-                const updated = { ...m, points: Number(m.points) + 50 };
-                await saveMember(updated);
-                showToast(`تمت إضافة 50 نقطة إلى ${m.name}`, 'success');
-            } else if (action === 'kick') {
-                if (m.id === currentUser.id) return showToast('لا يمكنك طرد نفسك!', 'error');
-                if (useFirestore && db) {
-                    await deleteDoc(doc(db, 'artifacts', appId, 'public', 'data', 'valor_members', m.id));
-                } else {
-                    members = members.filter(x => x.id !== m.id);
-                    refreshUI();
-                }
-                await addLogEntry(m.name, `تم طرد العضو من صفوف الجيش`, 'admin', `${currentUser.name} (رتبة ${currentUser.rank})`);
-                showToast(`تم طرد ${m.name} من الفصيل.`, 'error');
-            }
-        };
-
-        // نافذة إضافة عضو
-        function populateRankSelect() {
-            const sel = document.getElementById('add-rank');
-            sel.innerHTML = RANKS.slice().reverse().map(r => `<option value="${r.level}">(${r.level}) ${r.title}</option>`).join('');
-        }
-        window.openAddMemberModal = () => document.getElementById('add-member-modal').classList.remove('hidden');
-        window.closeAddMemberModal = () => document.getElementById('add-member-modal').classList.add('hidden');
-        window.handleAddMember = async function(e) {
-            e.preventDefault();
-            const newM = {
-                id: 'u_' + Date.now(),
-                name: document.getElementById('add-name').value.trim(),
-                username: document.getElementById('add-username').value.trim().toLowerCase(),
-                gameId: document.getElementById('add-id').value.trim(),
-                password: '123',
-                rank: Number(document.getElementById('add-rank').value),
-                points: Number(document.getElementById('add-points').value) || 0
-            };
-            await saveMember(newM);
-            await addLogEntry(newM.name, `إضافة عضو جديد يدوياً برتبة (${newM.rank})`, 'admin', `${currentUser.name} (رتبة ${currentUser.rank})`);
-            closeAddMemberModal();
-            showToast(`تمت إضافة ${newM.name} بنجاح!`, 'success');
-        };
-
-        // رسم سجل الترقيات
-        function renderLogs() {
-            const el = document.getElementById('logs-list');
-            if (logs.length === 0) {
-                el.innerHTML = `<div class="tactical-card rounded-2xl p-8 text-center text-gray-400">لا توجد أحداث مسجلة حتى الآن.</div>`;
-                return;
-            }
-            el.innerHTML = logs.map(l => `
-                <div class="tactical-card rounded-xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-r-4 ${l.type === 'auto' ? 'border-r-lime-500' : 'border-r-tactical-gold'}">
-                    <div>
-                        <p class="font-bold text-white text-sm">${l.memberName} — <span class="${l.type === 'auto' ? 'text-lime-400' : 'text-tactical-gold'}">${l.action}</span></p>
-                        <p class="text-xs text-gray-400 mt-1">بواسطة: <strong>${l.by}</strong></p>
-                    </div>
-                    <span class="text-xs text-gray-500 shrink-0">${l.timestamp}</span>
-                </div>
-            `).join('');
-        }
-
-        // تشغيل التطبيق عند التحميل
-        window.addEventListener('DOMContentLoaded', initApp);
-    </script>
+    initApp();
+  </script>
 </body>
 </html>
