@@ -10,6 +10,13 @@
     body { font-family: 'Cairo', sans-serif; background-color: #0b0f14; color: #e5e7eb; }
     .gold-glow { box-shadow: 0 0 18px rgba(234, 179, 8, 0.25); }
     .military-card { background: linear-gradient(145deg, #131b24, #0f161e); border: 1px solid #263241; }
+    .badge-3d-stage { perspective: 900px; }
+    .badge-3d {
+      transform-style: preserve-3d;
+      transition: transform 0.5s ease;
+      filter: drop-shadow(0 18px 24px rgba(0, 0, 0, 0.65));
+    }
+    .badge-3d-stage:hover .badge-3d { transform: rotateY(14deg) rotateX(6deg) scale(1.04); }
   </style>
 </head>
 <body class="min-h-screen flex flex-col">
@@ -32,13 +39,11 @@
         <p class="text-sm text-gray-400 mt-1">Corrupt State RP | بوابة التجنيد والدخول الرسمي</p>
       </div>
 
-      <!-- تبويبات الدخول / التجنيد -->
       <div class="grid grid-cols-2 gap-2 bg-[#0b0f14] p-1 rounded-xl mb-6">
         <button id="tab-login" onclick="switchAuthTab('login')" class="py-2 rounded-lg font-bold text-sm bg-yellow-500 text-black transition">تسجيل الدخول</button>
         <button id="tab-register" onclick="switchAuthTab('register')" class="py-2 rounded-lg font-bold text-sm text-gray-400 hover:text-white transition">تجنيد جديد</button>
       </div>
 
-      <!-- نموذج الدخول -->
       <form id="login-form" onsubmit="handleLogin(event)" class="space-y-4">
         <div>
           <label class="block text-xs text-gray-400 mb-1">اسم المستخدم (بدون مسافات)</label>
@@ -51,7 +56,6 @@
         <button type="submit" class="w-full py-3 rounded-xl bg-yellow-500 hover:bg-yellow-400 text-black font-black transition">دخول إلى المنصة</button>
       </form>
 
-      <!-- نموذج التجنيد -->
       <form id="register-form" onsubmit="handleRegister(event)" class="hidden space-y-4">
         <div>
           <label class="block text-xs text-gray-400 mb-1">الاسم داخل اللعبة (RP Name)</label>
@@ -78,7 +82,6 @@
 
   <!-- التطبيق الرئيسي -->
   <div id="app-view" class="hidden flex-1 flex flex-col lg:flex-row">
-    <!-- الشريط الجانبي -->
     <aside class="w-full lg:w-72 bg-[#10161e] border-b lg:border-b-0 lg:border-l border-gray-800 p-5 flex flex-col">
       <div class="flex items-center gap-3 pb-5 border-b border-gray-800">
         <div id="sidebar-avatar" class="w-14 h-14 flex-shrink-0"></div>
@@ -89,19 +92,34 @@
         </div>
       </div>
 
-      <nav class="flex-1 py-4 space-y-1.5 text-sm font-bold">
+      <nav class="flex-1 py-4 space-y-1 text-sm font-bold overflow-y-auto">
         <button onclick="navigate('dashboard')" data-nav="dashboard" class="nav-btn w-full text-right px-4 py-2.5 rounded-xl hover:bg-gray-800 transition">📊 لوحة القيادة</button>
+        <button onclick="navigate('profile')" data-nav="profile" class="nav-btn w-full text-right px-4 py-2.5 rounded-xl hover:bg-gray-800 transition">🪪 الملف الشخصي (3D)</button>
+        <button onclick="navigate('missions')" data-nav="missions" class="nav-btn w-full text-right px-4 py-2.5 rounded-xl hover:bg-gray-800 transition">🎯 المهام اليومية</button>
+        <button onclick="navigate('members')" data-nav="members" class="nav-btn w-full text-right px-4 py-2.5 rounded-xl hover:bg-gray-800 transition">👥 قائمة الأعضاء</button>
+        <button onclick="navigate('evaluations')" data-nav="evaluations" class="nav-btn w-full text-right px-4 py-2.5 rounded-xl hover:bg-gray-800 transition">📈 التقييم الأسبوعي</button>
+        <button onclick="navigate('meetings')" data-nav="meetings" class="nav-btn w-full text-right px-4 py-2.5 rounded-xl hover:bg-gray-800 transition">🚨 تنبيه الاجتماع</button>
         <button onclick="navigate('ranks')" data-nav="ranks" class="nav-btn w-full text-right px-4 py-2.5 rounded-xl hover:bg-gray-800 transition">🎖️ الهيكل التنظيمي (0-20)</button>
-        <button onclick="navigate('missions')" data-nav="missions" class="nav-btn w-full text-right px-4 py-2.5 rounded-xl hover:bg-gray-800 transition">🎯 المهام والترقية التلقائية</button>
+        <button id="nav-recruit-btn" onclick="navigate('recruit')" data-nav="recruit" class="nav-btn hidden w-full text-right px-4 py-2.5 rounded-xl text-emerald-400 hover:bg-emerald-500/10 transition">➕ إضافة مستجد (18-20)</button>
         <button id="nav-command-btn" onclick="navigate('command')" data-nav="command" class="nav-btn hidden w-full text-right px-4 py-2.5 rounded-xl text-yellow-400 hover:bg-yellow-500/10 transition">👑 لوحة القيادة العليا (19-20)</button>
         <button onclick="navigate('logs')" data-nav="logs" class="nav-btn w-full text-right px-4 py-2.5 rounded-xl hover:bg-gray-800 transition">📜 سجل الترقيات</button>
       </nav>
 
-      <button onclick="handleLogout()" class="w-full py-2.5 rounded-xl bg-red-600/20 text-red-400 hover:bg-red-600 hover:text-white text-sm font-bold transition">تسجيل الخروج</button>
+      <button onclick="handleLogout()" class="w-full mt-3 py-2.5 rounded-xl bg-red-600/20 text-red-400 hover:bg-red-600 hover:text-white text-sm font-bold transition">تسجيل الخروج</button>
     </aside>
 
-    <!-- المحتوى الرئيسي -->
     <main class="flex-1 p-5 lg:p-8 overflow-y-auto">
+      <div id="global-meeting-banner" class="hidden mb-6 p-4 rounded-2xl bg-red-900/30 border border-red-500/50 flex flex-wrap items-center justify-between gap-3">
+        <div class="flex items-center gap-3">
+          <span class="text-2xl animate-pulse">🚨</span>
+          <div>
+            <p class="text-xs text-red-300 font-bold">تنبيه اجتماع قادم</p>
+            <p id="banner-meeting-text" class="text-sm font-black text-white"></p>
+          </div>
+        </div>
+        <button onclick="navigate('meetings')" class="px-4 py-1.5 rounded-xl bg-red-600 hover:bg-red-500 text-white text-xs font-bold transition">التفاصيل</button>
+      </div>
+
       <!-- 1. لوحة القيادة -->
       <section id="view-dashboard" class="view-section space-y-6">
         <div class="flex flex-wrap items-center justify-between gap-4">
@@ -130,7 +148,6 @@
           </div>
         </div>
 
-        <!-- شريط التقدم للرتب 0-3 -->
         <div id="auto-promo-box" class="military-card rounded-2xl p-6">
           <div class="flex justify-between items-center mb-2">
             <h3 class="font-bold text-white">التقدم نحو الترقية التلقائية (رتب 0 - 3)</h3>
@@ -139,26 +156,56 @@
           <div class="w-full h-3 bg-gray-800 rounded-full overflow-hidden">
             <div id="promo-bar" class="h-full bg-gradient-to-l from-yellow-400 to-emerald-500 transition-all duration-500" style="width: 0%"></div>
           </div>
-          <p class="text-xs text-gray-400 mt-3">تتم ترقية الرتب (0 → 1 → 2 → 3) تلقائياً عند إكمال النقاط. باقي الرتب تتم ترقيتها حصرياً من قِبل رتبة (20) ورتبة (19).</p>
+          <p class="text-xs text-gray-400 mt-3">تتم ترقية الرتب (0 → 1 → 2 → 3) تلقائياً عند إكمال النقاط. باقي الرتب تتم ترقيتها حصرياً من قِبل القيادة العليا.</p>
         </div>
 
-        <!-- آخر الأحداث -->
         <div class="military-card rounded-2xl p-6">
           <h3 class="font-bold text-white mb-4">آخر التحديثات والترقيات</h3>
           <div id="dash-recent-logs" class="space-y-2 text-sm text-gray-300"></div>
         </div>
       </section>
 
-      <!-- 2. الهيكل التنظيمي -->
-      <section id="view-ranks" class="view-section hidden space-y-6">
+      <!-- 2. الملف الشخصي (3D بالزي العسكري) -->
+      <section id="view-profile" class="view-section hidden space-y-6">
         <div>
-          <h1 class="text-2xl font-black text-white">الهيكل التنظيمي ورتب الجيش — سيرفر Valor</h1>
-          <p class="text-sm text-gray-400 mt-1">ينقسم النظام العسكري إلى مسارين رئيسيين: القيادة العليا (15-20) والرتب الميدانية (0-14).</p>
+          <h1 class="text-2xl font-black text-white">الملف الشخصي العسكري</h1>
+          <p class="text-sm text-gray-400">بطاقتك الرسمية مع مجسم ثلاثي الأبعاد للرتبة والزي العسكري</p>
         </div>
-        <div id="ranks-container" class="space-y-6"></div>
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+          <div class="military-card rounded-2xl p-8 flex flex-col items-center justify-center gold-glow badge-3d-stage">
+            <div id="profile-3d-uniform" class="w-60 h-60 badge-3d"></div>
+            <p id="profile-uniform-label" class="mt-4 text-sm font-black text-yellow-400">---</p>
+            <p class="text-xs text-gray-400 mt-1">حرّك المؤشر فوق الشارة لاستعراض التأثير ثلاثي الأبعاد</p>
+          </div>
+          <div class="military-card rounded-2xl p-6 space-y-4">
+            <h3 class="font-black text-lg text-yellow-400 border-b border-gray-800 pb-3">البيانات العسكرية</h3>
+            <div class="grid grid-cols-2 gap-4 text-sm">
+              <div class="bg-[#0b0f14] p-3 rounded-xl border border-gray-800">
+                <p class="text-xs text-gray-500">الاسم العسكري</p>
+                <p id="prof-name" class="font-bold text-white mt-1">---</p>
+              </div>
+              <div class="bg-[#0b0f14] p-3 rounded-xl border border-gray-800">
+                <p class="text-xs text-gray-500">اسم المستخدم</p>
+                <p id="prof-username" class="font-bold text-white mt-1">---</p>
+              </div>
+              <div class="bg-[#0b0f14] p-3 rounded-xl border border-gray-800">
+                <p class="text-xs text-gray-500">المعرف (ID)</p>
+                <p id="prof-gameid" class="font-bold text-blue-400 mt-1">---</p>
+              </div>
+              <div class="bg-[#0b0f14] p-3 rounded-xl border border-gray-800">
+                <p class="text-xs text-gray-500">النقاط القتالية</p>
+                <p id="prof-points" class="font-bold text-emerald-400 mt-1">0</p>
+              </div>
+              <div class="col-span-2 bg-[#0b0f14] p-3 rounded-xl border border-gray-800">
+                <p class="text-xs text-gray-500">الرتبة والتصنيف</p>
+                <p id="prof-rank-full" class="font-black text-yellow-400 mt-1">---</p>
+              </div>
+            </div>
+          </div>
+        </div>
       </section>
 
-      <!-- 3. المهام -->
+      <!-- 3. المهام اليومية -->
       <section id="view-missions" class="view-section hidden space-y-6">
         <div>
           <h1 class="text-2xl font-black text-white">المهام اليومية والتدريبات</h1>
@@ -167,7 +214,103 @@
         <div id="missions-grid" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
       </section>
 
-      <!-- 4. لوحة القيادة العليا (19 - 20) -->
+      <!-- 4. قائمة الأعضاء -->
+      <section id="view-members" class="view-section hidden space-y-6">
+        <div class="flex flex-wrap items-center justify-between gap-4">
+          <div>
+            <h1 class="text-2xl font-black text-white">قائمة أعضاء الجيش</h1>
+            <p class="text-sm text-gray-400">جميع الأفراد مرتبين من أعلى رتبة إلى أدنى رتبة</p>
+          </div>
+          <input id="members-search" oninput="renderMembersList()" type="text" placeholder="ابحث بالاسم أو المعرف..." class="w-full sm:w-64 px-4 py-2 rounded-xl bg-[#10161e] border border-gray-700 focus:border-yellow-500 outline-none text-sm" />
+        </div>
+        <div id="members-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+      </section>
+
+      <!-- 5. التقييم الأسبوعي للرتب والنواب -->
+      <section id="view-evaluations" class="view-section hidden space-y-6">
+        <div>
+          <h1 class="text-2xl font-black text-white">التقييم الأسبوعي للرتب والنواب</h1>
+          <p class="text-sm text-gray-400">متابعة الأداء الأسبوعي والانضباط لجميع الرتب والنواب</p>
+        </div>
+
+        <form id="eval-form" onsubmit="handleAddEvaluation(event)" class="hidden military-card rounded-2xl p-6 space-y-4">
+          <h3 class="font-bold text-yellow-400">إضافة تقييم أسبوعي جديد (18 - 20)</h3>
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <select id="eval-member" required class="px-3 py-2.5 rounded-xl bg-[#0b0f14] border border-gray-700 text-sm outline-none"></select>
+            <input id="eval-week" type="text" required placeholder="مثال: الأسبوع 4 - ديسمبر 2026" class="px-3 py-2.5 rounded-xl bg-[#0b0f14] border border-gray-700 text-sm outline-none" />
+            <input id="eval-score" type="number" min="1" max="100" required placeholder="الدرجة من 100" class="px-3 py-2.5 rounded-xl bg-[#0b0f14] border border-gray-700 text-sm outline-none" />
+          </div>
+          <textarea id="eval-notes" rows="2" placeholder="ملاحظات التقييم..." class="w-full px-3 py-2.5 rounded-xl bg-[#0b0f14] border border-gray-700 text-sm outline-none"></textarea>
+          <button type="submit" class="px-6 py-2.5 rounded-xl bg-yellow-500 hover:bg-yellow-400 text-black font-black text-sm transition">حفظ التقييم</button>
+        </form>
+
+        <div id="evaluations-list" class="space-y-3"></div>
+      </section>
+
+      <!-- 6. تنبيه الاجتماع -->
+      <section id="view-meetings" class="view-section hidden space-y-6">
+        <div>
+          <h1 class="text-2xl font-black text-white">تنبيهات الاجتماعات العسكرية</h1>
+          <p class="text-sm text-gray-400">المواعيد الرسمية للاجتماعات والتدريبات الجماعية</p>
+        </div>
+
+        <form id="meeting-form" onsubmit="handleAddMeeting(event)" class="hidden military-card rounded-2xl p-6 space-y-4">
+          <h3 class="font-bold text-red-400">نشر تنبيه اجتماع جديد (18 - 20)</h3>
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <input id="meet-title" type="text" required placeholder="عنوان الاجتماع" class="px-3 py-2.5 rounded-xl bg-[#0b0f14] border border-gray-700 text-sm outline-none" />
+            <input id="meet-time" type="text" required placeholder="التاريخ والوقت (مثال: 9:00 مساءً)" class="px-3 py-2.5 rounded-xl bg-[#0b0f14] border border-gray-700 text-sm outline-none" />
+            <input id="meet-location" type="text" required placeholder="الموقع (مثال: غرفة القيادة - Discord)" class="px-3 py-2.5 rounded-xl bg-[#0b0f14] border border-gray-700 text-sm outline-none" />
+          </div>
+          <textarea id="meet-notes" rows="2" placeholder="جدول الأعمال أو التعليمات..." class="w-full px-3 py-2.5 rounded-xl bg-[#0b0f14] border border-gray-700 text-sm outline-none"></textarea>
+          <button type="submit" class="px-6 py-2.5 rounded-xl bg-red-600 hover:bg-red-500 text-white font-black text-sm transition">إرسال تنبيه الاجتماع</button>
+        </form>
+
+        <div id="meetings-list" class="space-y-3"></div>
+      </section>
+
+      <!-- 7. الهيكل التنظيمي -->
+      <section id="view-ranks" class="view-section hidden space-y-6">
+        <div>
+          <h1 class="text-2xl font-black text-white">الهيكل التنظيمي ورتب الجيش — سيرفر Valor</h1>
+          <p class="text-sm text-gray-400 mt-1">القيادة العليا (15-20) والرتب الميدانية (0-14).</p>
+        </div>
+        <div id="ranks-container" class="space-y-6"></div>
+      </section>
+
+      <!-- 8. إضافة مستجد (18 - 20 فقط) -->
+      <section id="view-recruit" class="view-section hidden space-y-6">
+        <div>
+          <h1 class="text-2xl font-black text-emerald-400">إضافة مستجد جديد (رتبة 18 - 19 - 20)</h1>
+          <p class="text-sm text-gray-400">تسجيل فرد جديد مباشرة من قِبل القيادة العليا</p>
+        </div>
+        <form onsubmit="handleAddRecruit(event)" class="military-card rounded-2xl p-6 max-w-2xl space-y-4">
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div>
+              <label class="block text-xs text-gray-400 mb-1">الاسم داخل اللعبة</label>
+              <input id="rec-name" type="text" required placeholder="مثال: أحمد" class="w-full px-4 py-2.5 rounded-xl bg-[#0b0f14] border border-gray-700 outline-none" />
+            </div>
+            <div>
+              <label class="block text-xs text-gray-400 mb-1">اسم المستخدم للدخول</label>
+              <input id="rec-username" type="text" required pattern="[a-zA-Z0-9._-]+" placeholder="ahmed_rp" class="w-full px-4 py-2.5 rounded-xl bg-[#0b0f14] border border-gray-700 outline-none" />
+            </div>
+            <div>
+              <label class="block text-xs text-gray-400 mb-1">المعرف (ID)</label>
+              <input id="rec-gameid" type="text" required placeholder="2044" class="w-full px-4 py-2.5 rounded-xl bg-[#0b0f14] border border-gray-700 outline-none" />
+            </div>
+            <div>
+              <label class="block text-xs text-gray-400 mb-1">كلمة المرور (6 أحرف على الأقل)</label>
+              <input id="rec-password" type="password" required minlength="6" placeholder="••••••••" class="w-full px-4 py-2.5 rounded-xl bg-[#0b0f14] border border-gray-700 outline-none" />
+            </div>
+          </div>
+          <div>
+            <label class="block text-xs text-gray-400 mb-1">رتبة التعيين الأولية</label>
+            <select id="rec-rank" class="w-full px-4 py-2.5 rounded-xl bg-[#0b0f14] border border-gray-700 outline-none"></select>
+          </div>
+          <button type="submit" class="px-6 py-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-black transition">اعتماد وإضافة المستجد</button>
+        </form>
+      </section>
+
+      <!-- 9. لوحة القيادة العليا (19 - 20) -->
       <section id="view-command" class="view-section hidden space-y-6">
         <div>
           <h1 class="text-2xl font-black text-yellow-400">لوحة تحكم القيادة العليا (رتبة 19 و 20)</h1>
@@ -188,7 +331,7 @@
         </div>
       </section>
 
-      <!-- 5. سجل الترقيات -->
+      <!-- 10. سجل الترقيات -->
       <section id="view-logs" class="view-section hidden space-y-6">
         <h1 class="text-2xl font-black text-white">سجل الترقيات والأحداث الحي</h1>
         <div id="logs-list" class="military-card rounded-2xl p-5 space-y-3"></div>
@@ -197,7 +340,6 @@
   </div>
 
   <script>
-    // رابط الـ API على خادمك (استبدله بـ HTTPS بعد تفعيل شهادة SSL)
     const API_URL = 'https://anwaralkhatib.com/api.php';
     const TOKEN_KEY = 'valor_auth_token';
 
@@ -257,6 +399,55 @@
       </svg>`;
     }
 
+    function get3DUniformSVG(rankId) {
+      let coatDark = '#1f2937', coatLight = '#374151', accent = '#9ca3af', stars = '';
+      if (rankId >= 18) {
+        coatDark = '#111827'; coatLight = '#1e293b'; accent = '#facc15';
+        stars = `<text x="100" y="138" text-anchor="middle" fill="#fde047" font-size="18" font-weight="900">★★★</text>`;
+      } else if (rankId >= 15) {
+        coatDark = '#171717'; coatLight = '#262626'; accent = '#eab308';
+        stars = `<text x="100" y="138" text-anchor="middle" fill="#eab308" font-size="17" font-weight="900">★★</text>`;
+      } else if (rankId >= 9) {
+        coatDark = '#0f172a'; coatLight = '#1e3a5f'; accent = '#38bdf8';
+        stars = `<text x="100" y="138" text-anchor="middle" fill="#38bdf8" font-size="16" font-weight="900">★</text>`;
+      } else if (rankId >= 4) {
+        coatDark = '#064e3b'; coatLight = '#065f46'; accent = '#34d399';
+        stars = `<path d="M84 134 L100 122 L116 134" fill="none" stroke="#34d399" stroke-width="5" stroke-linecap="round"/>`;
+      } else {
+        coatDark = '#27272a'; coatLight = '#3f3f46'; accent = '#d4d4d8';
+        stars = `<rect x="82" y="128" width="36" height="6" rx="3" fill="#d4d4d8"/>`;
+      }
+
+      return `
+      <svg viewBox="0 0 200 200" class="w-full h-full">
+        <defs>
+          <linearGradient id="coatGrad-${rankId}" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stop-color="${coatLight}" />
+            <stop offset="100%" stop-color="${coatDark}" />
+          </linearGradient>
+          <linearGradient id="goldRim-${rankId}" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#fff7ed" />
+            <stop offset="40%" stop-color="${accent}" />
+            <stop offset="100%" stop-color="#78350f" />
+          </linearGradient>
+        </defs>
+        <circle cx="100" cy="100" r="90" fill="#0f161e" stroke="url(#goldRim-${rankId})" stroke-width="6"/>
+        <circle cx="100" cy="100" r="80" fill="none" stroke="${accent}" stroke-opacity="0.35" stroke-width="1.5"/>
+        <path d="M62 66 Q100 42 138 66 L132 76 L68 76 Z" fill="url(#coatGrad-${rankId})" stroke="${accent}" stroke-width="2"/>
+        <rect x="66" y="72" width="68" height="7" rx="3" fill="${accent}"/>
+        <circle cx="100" cy="60" r="6" fill="${accent}"/>
+        <circle cx="100" cy="91" r="15" fill="#d6b599"/>
+        <path d="M52 170 L60 118 Q100 104 140 118 L148 170 Z" fill="url(#coatGrad-${rankId})" stroke="${accent}" stroke-width="2.5"/>
+        <rect x="52" y="114" width="24" height="10" rx="4" fill="${accent}" transform="rotate(-12 64 119)"/>
+        <rect x="124" y="114" width="24" height="10" rx="4" fill="${accent}" transform="rotate(12 136 119)"/>
+        <path d="M88 108 L100 124 L112 108" fill="none" stroke="${accent}" stroke-width="3"/>
+        <line x1="100" y1="124" x2="100" y2="170" stroke="${accent}" stroke-width="2"/>
+        ${stars}
+        <rect x="66" y="148" width="68" height="20" rx="6" fill="#0b0f14" stroke="${accent}" stroke-width="1.5"/>
+        <text x="100" y="162" text-anchor="middle" fill="${accent}" font-size="12" font-weight="900">RANK ${rankId}</text>
+      </svg>`;
+    }
+
     function escapeHtml(str) {
       return String(str ?? '').replace(/[&<>"']/g, s => ({
         '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
@@ -272,14 +463,8 @@
       setTimeout(() => el.remove(), 3500);
     }
 
-    function getToken() {
-      return localStorage.getItem(TOKEN_KEY) || '';
-    }
-
-    function setToken(t) {
-      if (t) localStorage.setItem(TOKEN_KEY, t);
-      else localStorage.removeItem(TOKEN_KEY);
-    }
+    function getToken() { return localStorage.getItem(TOKEN_KEY) || ''; }
+    function setToken(t) { if (t) localStorage.setItem(TOKEN_KEY, t); else localStorage.removeItem(TOKEN_KEY); }
 
     async function apiRequest(action, method = 'GET', body = null) {
       const headers = { 'Content-Type': 'application/json' };
@@ -287,22 +472,17 @@
       if (token) headers['Authorization'] = `Bearer ${token}`;
 
       const res = await fetch(`${API_URL}?action=${encodeURIComponent(action)}`, {
-        method,
-        headers,
-        body: body ? JSON.stringify(body) : undefined
+        method, headers, body: body ? JSON.stringify(body) : undefined
       });
-
       const data = await res.json().catch(() => ({ ok: false, error: 'استجابة غير صالحة من الخادم' }));
       if (!res.ok || !data.ok) {
-        if (res.status === 401) {
-          setToken('');
-        }
+        if (res.status === 401) setToken('');
         throw new Error(data.error || `خطأ HTTP ${res.status}`);
       }
       return data;
     }
 
-    let members = [], logs = [], currentUser = null;
+    let members = [], logs = [], evaluations = [], meetings = [], currentUser = null;
     let isFirstLoginView = true;
 
     async function loadState(silent = false) {
@@ -311,13 +491,12 @@
         currentUser = data.user;
         members = Array.isArray(data.members) ? data.members : [];
         logs = Array.isArray(data.logs) ? data.logs : [];
+        evaluations = Array.isArray(data.evaluations) ? data.evaluations : [];
+        meetings = Array.isArray(data.meetings) ? data.meetings : [];
 
         document.getElementById('auth-view').classList.add('hidden');
         document.getElementById('app-view').classList.remove('hidden');
-        if (isFirstLoginView) {
-          navigate('dashboard');
-          isFirstLoginView = false;
-        }
+        if (isFirstLoginView) { navigate('dashboard'); isFirstLoginView = false; }
         refreshUI();
         renderLogs();
       } catch (err) {
@@ -334,12 +513,8 @@
       const isLogin = tab === 'login';
       document.getElementById('login-form').classList.toggle('hidden', !isLogin);
       document.getElementById('register-form').classList.toggle('hidden', isLogin);
-      document.getElementById('tab-login').className = isLogin
-        ? 'py-2 rounded-lg font-bold text-sm bg-yellow-500 text-black transition'
-        : 'py-2 rounded-lg font-bold text-sm text-gray-400 hover:text-white transition';
-      document.getElementById('tab-register').className = !isLogin
-        ? 'py-2 rounded-lg font-bold text-sm bg-emerald-600 text-white transition'
-        : 'py-2 rounded-lg font-bold text-sm text-gray-400 hover:text-white transition';
+      document.getElementById('tab-login').className = isLogin ? 'py-2 rounded-lg font-bold text-sm bg-yellow-500 text-black transition' : 'py-2 rounded-lg font-bold text-sm text-gray-400 hover:text-white transition';
+      document.getElementById('tab-register').className = !isLogin ? 'py-2 rounded-lg font-bold text-sm bg-emerald-600 text-white transition' : 'py-2 rounded-lg font-bold text-sm text-gray-400 hover:text-white transition';
     };
 
     window.handleRegister = async (e) => {
@@ -348,15 +523,12 @@
       const username = document.getElementById('reg-username').value.trim().toLowerCase();
       const gameId = document.getElementById('reg-id').value.trim();
       const password = document.getElementById('reg-password').value;
-
       try {
         await apiRequest('register', 'POST', { name, username, gameId, password });
         showToast(`أهلاً بك يا ${name}! تم تجنيدك بنجاح، سجل دخولك الآن.`, 'success');
         switchAuthTab('login');
         document.getElementById('login-identifier').value = username;
-      } catch (err) {
-        showToast('خطأ بالتسجيل: ' + err.message, 'error');
-      }
+      } catch (err) { showToast('خطأ بالتسجيل: ' + err.message, 'error'); }
     };
 
     window.handleLogin = async (e) => {
@@ -369,14 +541,11 @@
         isFirstLoginView = true;
         await loadState();
         showToast(`مرحباً بعودتك يا ${data.user.name}!`, 'success');
-      } catch (err) {
-        showToast(err.message || 'بيانات الدخول غير صحيحة!', 'error');
-      }
+      } catch (err) { showToast(err.message || 'بيانات الدخول غير صحيحة!', 'error'); }
     };
 
     window.handleLogout = () => {
-      setToken('');
-      currentUser = null;
+      setToken(''); currentUser = null;
       document.getElementById('app-view').classList.add('hidden');
       document.getElementById('auth-view').classList.remove('hidden');
     };
@@ -384,15 +553,14 @@
     window.navigate = (section) => {
       document.querySelectorAll('.view-section').forEach(s => s.classList.add('hidden'));
       document.getElementById(`view-${section}`)?.classList.remove('hidden');
-      document.querySelectorAll('.nav-btn').forEach(btn => {
-        btn.classList.toggle('bg-gray-800', btn.dataset.nav === section);
-      });
+      document.querySelectorAll('.nav-btn').forEach(btn => btn.classList.toggle('bg-gray-800', btn.dataset.nav === section));
     };
 
     function refreshUI() {
       if (!currentUser) return;
       const rankId = Number(currentUser.rank_id ?? currentUser.rank ?? 0);
       const rankObj = RANKS.find(r => r.id === rankId) || RANKS[0];
+
       document.getElementById('sidebar-name').textContent = currentUser.name;
       document.getElementById('sidebar-rank').textContent = `رتبة (${rankObj.id}) — ${rankObj.title}`;
       document.getElementById('sidebar-id').textContent = `ID: ${currentUser.game_id ?? currentUser.gameId ?? '---'}`;
@@ -400,8 +568,24 @@
       document.getElementById('dash-avatar').innerHTML = getMilitaryBadgeSVG(rankObj.id);
       document.getElementById('dash-rank').textContent = `(${rankObj.id}) ${rankObj.title}`;
       document.getElementById('dash-points').textContent = currentUser.points || 0;
+
+      document.getElementById('nav-recruit-btn').classList.toggle('hidden', rankId < 18);
       document.getElementById('nav-command-btn').classList.toggle('hidden', rankId < 19);
+      document.getElementById('eval-form').classList.toggle('hidden', rankId < 18);
+      document.getElementById('meeting-form').classList.toggle('hidden', rankId < 18);
+
+      document.getElementById('profile-3d-uniform').innerHTML = get3DUniformSVG(rankObj.id);
+      document.getElementById('profile-uniform-label').textContent = `الزي العسكري لرتبة (${rankObj.id}) — ${rankObj.title}`;
+      document.getElementById('prof-name').textContent = currentUser.name;
+      document.getElementById('prof-username').textContent = currentUser.username;
+      document.getElementById('prof-gameid').textContent = currentUser.game_id ?? currentUser.gameId ?? '---';
+      document.getElementById('prof-points').textContent = currentUser.points || 0;
+      document.getElementById('prof-rank-full').textContent = `(${rankObj.id}) ${rankObj.title} — ${rankObj.group}`;
+
       renderDashboard();
+      renderMembersList();
+      renderEvaluations();
+      renderMeetings();
       renderCommandPanel();
     }
 
@@ -428,6 +612,64 @@
       `).join('') || '<p class="text-gray-500">لا توجد سجلات بعد.</p>';
     }
 
+    function renderMembersList() {
+      const q = (document.getElementById('members-search')?.value || '').trim().toLowerCase();
+      const filtered = members.filter(m =>
+        !q || String(m.name).toLowerCase().includes(q) || String(m.game_id ?? '').toLowerCase().includes(q)
+      );
+      document.getElementById('members-grid').innerHTML = filtered.map(m => {
+        const rId = Number(m.rank_id ?? m.rank ?? 0);
+        const rObj = RANKS.find(r => r.id === rId) || RANKS[0];
+        return `
+          <div class="military-card rounded-2xl p-4 flex items-center gap-4">
+            <div class="w-16 h-16 flex-shrink-0">${get3DUniformSVG(rId)}</div>
+            <div class="min-w-0">
+              <p class="font-black text-white truncate">${escapeHtml(m.name)}</p>
+              <p class="text-xs text-yellow-400 font-bold truncate">(${rObj.id}) ${rObj.title}</p>
+              <p class="text-xs text-gray-400 mt-1">ID: ${escapeHtml(m.game_id ?? '')} • <span class="text-emerald-400 font-bold">${Number(m.points || 0)} نقطة</span></p>
+            </div>
+          </div>`;
+      }).join('') || '<p class="text-gray-500">لا يوجد أعضاء مطابقون للبحث.</p>';
+    }
+
+    function renderEvaluations() {
+      const sel = document.getElementById('eval-member');
+      if (sel) {
+        sel.innerHTML = members.map(m => `<option value="${escapeHtml(m.id)}">${escapeHtml(m.name)} (رتبة ${Number(m.rank_id ?? 0)})</option>`).join('');
+      }
+      document.getElementById('evaluations-list').innerHTML = evaluations.map(ev => `
+        <div class="military-card rounded-2xl p-4 flex flex-wrap justify-between items-center gap-3">
+          <div>
+            <p class="font-bold text-white">${escapeHtml(ev.member_name)} <span class="text-xs text-gray-400">(${escapeHtml(ev.week_label)})</span></p>
+            <p class="text-xs text-gray-300 mt-1">${escapeHtml(ev.notes || 'لا توجد ملاحظات')}</p>
+            <p class="text-[11px] text-gray-500 mt-1">المقيّم: ${escapeHtml(ev.evaluator_name)} • ${escapeHtml(ev.created_at || '')}</p>
+          </div>
+          <div class="px-4 py-2 rounded-xl bg-emerald-600/20 border border-emerald-500/40 text-emerald-400 font-black">${Number(ev.score)} / 100</div>
+        </div>`).join('') || '<p class="text-gray-500 text-sm">لا توجد تقييمات أسبوعية بعد.</p>';
+    }
+
+    function renderMeetings() {
+      const banner = document.getElementById('global-meeting-banner');
+      if (meetings.length > 0) {
+        banner.classList.remove('hidden');
+        document.getElementById('banner-meeting-text').textContent = `${meetings[0].title} — ${meetings[0].meeting_time} (${meetings[0].location})`;
+      } else {
+        banner.classList.add('hidden');
+      }
+
+      const canManage = currentUser && Number(currentUser.rank_id ?? 0) >= 18;
+      document.getElementById('meetings-list').innerHTML = meetings.map(mt => `
+        <div class="military-card rounded-2xl p-5 border-r-4 border-red-500 flex flex-wrap justify-between items-start gap-3">
+          <div>
+            <h3 class="font-black text-white text-lg">🚨 ${escapeHtml(mt.title)}</h3>
+            <p class="text-sm text-yellow-400 font-bold mt-1">الوقت: ${escapeHtml(mt.meeting_time)} | الموقع: ${escapeHtml(mt.location)}</p>
+            <p class="text-xs text-gray-300 mt-2">${escapeHtml(mt.notes || '')}</p>
+            <p class="text-[11px] text-gray-500 mt-2">بواسطة: ${escapeHtml(mt.created_by)}</p>
+          </div>
+          ${canManage ? `<button onclick="handleDeleteMeeting(${Number(mt.id)})" class="px-3 py-1.5 rounded-lg bg-red-600/20 text-red-400 hover:bg-red-600 hover:text-white text-xs font-bold">حذف</button>` : ''}
+        </div>`).join('') || '<p class="text-gray-500 text-sm">لا توجد اجتماعات مجدولة حالياً.</p>';
+    }
+
     function renderRanks() {
       const groups = ["القيادة العليا والرتب الإشرافية", "الضباط الميدانيون", "صف الضباط", "الأفراد والمجندون"];
       document.getElementById('ranks-container').innerHTML = groups.map(g => {
@@ -438,17 +680,19 @@
             <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
               ${list.map(r => `
                 <div class="flex items-center gap-3 bg-[#0b0f14] p-3 rounded-xl border border-gray-800">
-                  <div class="w-10 h-10 flex-shrink-0">${getMilitaryBadgeSVG(r.id)}</div>
+                  <div class="w-12 h-12 flex-shrink-0">${get3DUniformSVG(r.id)}</div>
                   <div>
                     <p class="font-bold text-sm text-white">${r.title}</p>
                     <p class="text-xs text-gray-400">رتبة (${r.id})${r.reqPoints ? ` • ${r.reqPoints} نقطة` : ''}</p>
                   </div>
-                </div>
-              `).join('')}
+                </div>`).join('')}
             </div>
-          </div>
-        `;
+          </div>`;
       }).join('');
+      const recRank = document.getElementById('rec-rank');
+      if (recRank) {
+        recRank.innerHTML = RANKS.map(r => `<option value="${r.id}">(${r.id}) ${r.title}</option>`).join('');
+      }
     }
 
     function renderMissions() {
@@ -462,8 +706,7 @@
             <span class="text-emerald-400 font-black text-sm">+${m.points} نقطة</span>
             <button onclick="completeMission('${m.id}')" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold transition">إنجاز المهمة</button>
           </div>
-        </div>
-      `).join('');
+        </div>`).join('');
     }
 
     window.completeMission = async (missionId) => {
@@ -478,16 +721,68 @@
         } else {
           showToast(`تمت إضافة النقاط بنجاح (المجموع: ${res.points})`, 'success');
         }
-      } catch (err) {
-        showToast(err.message, 'error');
-      }
+      } catch (err) { showToast(err.message, 'error'); }
+    };
+
+    window.handleAddRecruit = async (e) => {
+      e.preventDefault();
+      try {
+        await apiRequest('add_recruit', 'POST', {
+          name: document.getElementById('rec-name').value.trim(),
+          username: document.getElementById('rec-username').value.trim().toLowerCase(),
+          gameId: document.getElementById('rec-gameid').value.trim(),
+          password: document.getElementById('rec-password').value,
+          rankId: Number(document.getElementById('rec-rank').value)
+        });
+        e.target.reset();
+        await loadState(true);
+        showToast('تمت إضافة المستجد بنجاح', 'success');
+      } catch (err) { showToast(err.message, 'error'); }
+    };
+
+    window.handleAddEvaluation = async (e) => {
+      e.preventDefault();
+      try {
+        await apiRequest('add_evaluation', 'POST', {
+          memberId: document.getElementById('eval-member').value,
+          weekLabel: document.getElementById('eval-week').value.trim(),
+          score: Number(document.getElementById('eval-score').value),
+          notes: document.getElementById('eval-notes').value.trim()
+        });
+        e.target.reset();
+        await loadState(true);
+        showToast('تم حفظ التقييم الأسبوعي', 'success');
+      } catch (err) { showToast(err.message, 'error'); }
+    };
+
+    window.handleAddMeeting = async (e) => {
+      e.preventDefault();
+      try {
+        await apiRequest('add_meeting', 'POST', {
+          title: document.getElementById('meet-title').value.trim(),
+          meetingTime: document.getElementById('meet-time').value.trim(),
+          location: document.getElementById('meet-location').value.trim(),
+          notes: document.getElementById('meet-notes').value.trim()
+        });
+        e.target.reset();
+        await loadState(true);
+        showToast('تم إرسال تنبيه الاجتماع للجميع', 'success');
+      } catch (err) { showToast(err.message, 'error'); }
+    };
+
+    window.handleDeleteMeeting = async (meetingId) => {
+      if (!confirm('هل تريد حذف هذا التنبيه؟')) return;
+      try {
+        await apiRequest('delete_meeting', 'POST', { meetingId });
+        await loadState(true);
+        showToast('تم حذف تنبيه الاجتماع', 'info');
+      } catch (err) { showToast(err.message, 'error'); }
     };
 
     function renderCommandPanel() {
       const tbody = document.getElementById('command-table-body');
       if (!tbody) return;
-      const callerRank = Number(currentUser?.rank_id ?? currentUser?.rank ?? 0);
-      const canManage = currentUser && callerRank >= 19;
+      const canManage = currentUser && Number(currentUser.rank_id ?? 0) >= 19;
       tbody.innerHTML = members.map(m => {
         const mRank = Number(m.rank_id ?? m.rank ?? 0);
         const rObj = RANKS.find(r => r.id === mRank) || RANKS[0];
@@ -497,7 +792,7 @@
               <div class="w-8 h-8">${getMilitaryBadgeSVG(mRank)}</div>
               <div>
                 <p class="font-bold text-white">${escapeHtml(m.name)}</p>
-                <p class="text-xs text-gray-500">ID: ${escapeHtml(m.game_id ?? m.gameId ?? '')}</p>
+                <p class="text-xs text-gray-500">ID: ${escapeHtml(m.game_id ?? '')}</p>
               </div>
             </td>
             <td class="p-4 text-yellow-400 font-bold">(${rObj.id}) ${rObj.title}</td>
@@ -512,52 +807,38 @@
                   <input id="pts-${escapeHtml(m.id)}" type="number" min="0" value="${Number(m.points || 0)}" class="w-20 bg-[#0b0f14] border border-gray-700 rounded-lg px-2 py-1 text-xs text-emerald-400" />
                   <button onclick="updateMemberPoints('${escapeHtml(m.id)}', '${escapeHtml(m.name)}')" class="px-2.5 py-1 bg-emerald-600 text-white rounded-lg text-xs font-bold">نقاط</button>
                   <button onclick="removeMember('${escapeHtml(m.id)}', '${escapeHtml(m.name)}')" class="px-2.5 py-1 bg-red-600/20 text-red-400 hover:bg-red-600 hover:text-white rounded-lg text-xs font-bold">طرد</button>
-                </div>
-              ` : '<span class="text-xs text-gray-500">صلاحية مقيدة</span>'}
+                </div>` : '<span class="text-xs text-gray-500">صلاحية مقيدة</span>'}
             </td>
-          </tr>
-        `;
+          </tr>`;
       }).join('');
     }
 
     window.updateMemberRank = async (id, name) => {
-      const callerRank = Number(currentUser?.rank_id ?? currentUser?.rank ?? 0);
-      if (!currentUser || callerRank < 19) return;
       const rankId = Number(document.getElementById(`sel-${id}`).value);
       try {
         await apiRequest('set_rank', 'POST', { memberId: id, rankId });
         await loadState(true);
         showToast(`تم تحديث رتبة ${name} بنجاح`, 'success');
-      } catch (err) {
-        showToast(err.message, 'error');
-      }
+      } catch (err) { showToast(err.message, 'error'); }
     };
 
     window.updateMemberPoints = async (id, name) => {
-      const callerRank = Number(currentUser?.rank_id ?? currentUser?.rank ?? 0);
-      if (!currentUser || callerRank < 19) return;
       const points = Number(document.getElementById(`pts-${id}`).value);
       if (Number.isNaN(points) || points < 0) return showToast('أدخل رقماً صحيحاً للنقاط', 'error');
       try {
         await apiRequest('set_points', 'POST', { memberId: id, points });
         await loadState(true);
         showToast(`تم تحديث نقاط ${name} إلى ${points}`, 'success');
-      } catch (err) {
-        showToast(err.message, 'error');
-      }
+      } catch (err) { showToast(err.message, 'error'); }
     };
 
     window.removeMember = async (id, name) => {
-      const callerRank = Number(currentUser?.rank_id ?? currentUser?.rank ?? 0);
-      if (!currentUser || callerRank < 19) return;
       if (!confirm(`هل أنت متأكد من طرد ${name}؟`)) return;
       try {
         await apiRequest('kick', 'POST', { memberId: id });
         await loadState(true);
         showToast(`تم طرد ${name}`, 'info');
-      } catch (err) {
-        showToast(err.message, 'error');
-      }
+      } catch (err) { showToast(err.message, 'error'); }
     };
 
     function renderLogs() {
@@ -569,15 +850,13 @@
             <span class="text-xs text-gray-500"> (بواسطة: ${escapeHtml(l.actor_name)})</span>
           </div>
           <span class="text-xs text-gray-500">${escapeHtml(l.created_at || '')}</span>
-        </div>
-      `).join('') || '<p class="text-gray-500 text-sm">لا توجد سجلات حتى الآن.</p>';
+        </div>`).join('') || '<p class="text-gray-500 text-sm">لا توجد سجلات حتى الآن.</p>';
     }
 
     renderRanks();
     renderMissions();
-    if (getToken()) {
-      loadState(true);
-    } else {
+    if (getToken()) { loadState(true); }
+    else {
       document.getElementById('auth-view').classList.remove('hidden');
       document.getElementById('loading-screen').classList.add('hidden');
     }
